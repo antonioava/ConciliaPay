@@ -1,0 +1,3086 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a1427"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2264%22%20height%3D%2264%22%20aria-hidden%3D%22true%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cp9%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23059669%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232563eb%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22url%28%23cp9%29%22/%3E%3Crect%20x%3D%226.5%22%20y%3D%229.5%22%20width%3D%2219%22%20height%3D%2213%22%20rx%3D%223%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22/%3E%3Cpath%20d%3D%22M6.5%2014.2h19%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22/%3E%3Cpath%20d%3D%22M10.2%2019h3.6%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<title>ConciliaPay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --green-border: #a7f3d0;
+    --blue-bg: #eff6ff;
+    --blue-border: #bfdbfe;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    background: #0f172a;
+    color: #fff;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header .title-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header a.back-btn {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    transition: 0.15s;
+  }
+  header a.back-btn:hover { color: #fff; border-color: #64748b; }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  header .subtitle {
+    font-size: 0.78rem;
+    color: #94a3b8;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn.active { background: #2563eb; color: #fff; }
+  .container {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 20px 60px;
+  }
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 820px) {
+    .upload-grid { grid-template-columns: 1fr; }
+  }
+  .drop-card {
+    background: var(--surface);
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 22px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.15s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .drop-card:hover, .drop-card.dragover {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .drop-card.loaded {
+    border-style: solid;
+    border-color: var(--green);
+    background: #f0fdf4;
+  }
+  .drop-card h3 {
+    margin: 0 0 6px;
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+  .drop-card p {
+    margin: 0 0 10px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .drop-card .file-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .drop-card.loaded .file-status { color: var(--green); }
+  .drop-card input[type="file"] { display: none; }
+
+  .caixa-files-list {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+  .caixa-file-chip {
+    background: #fff;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .caixa-file-chip .cf-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .date-badge {
+    background: #0f172a;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .btn-remove-chip {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: none;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-remove-chip:hover { background: #fecaca; }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-purple {
+    background: var(--purple);
+    color: #fff;
+    padding: 10px 18px;
+    font-size: 0.84rem;
+  }
+  .btn-purple:hover { background: #6d28d9; }
+  .export-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .group-banner {
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin: 30px 0 16px;
+    color: #fff;
+  }
+  .group-banner h2 {
+    margin: 0 0 4px;
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .group-banner p {
+    margin: 0;
+    font-size: 0.82rem;
+    opacity: 0.88;
+  }
+  .group-resolver { background: #065f46; }
+  .group-superiores { background: #5b21b6; }
+  .export-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .export-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .export-field select,
+  .export-field input {
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 8px 10px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .btn-outline {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: var(--text);
+    padding: 12px 18px;
+  }
+  .btn-outline:hover { background: #f8fafc; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .kpi .label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .kpi .val {
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+  .kpi .sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .section-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-header.purple { background: var(--purple-bg); border-bottom-color: var(--purple-border); }
+  .section-header.amber { background: var(--amber-bg); border-bottom-color: var(--amber-border); }
+  .section-header.green { background: var(--green-bg); border-bottom-color: var(--green-border); }
+  .section-header.blue { background: var(--blue-bg); border-bottom-color: var(--blue-border); }
+  .section-header h2 {
+    margin: 0 0 3px;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .section-header.purple h2 { color: #5b21b6; }
+  .section-header.amber h2 { color: #92400e; }
+  .section-header.green h2 { color: #065f46; }
+  .section-header.blue h2 { color: #1e40af; }
+  .section-header p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .cards-list {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .item-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: #fff;
+    transition: 0.15s;
+  }
+  .item-card.to-report {
+    border-color: var(--purple);
+    background: #faf5ff;
+  }
+  .badge-report { display: none; margin-left: 8px; }
+  .item-card.to-report .badge-report { display: inline-block; }
+  .check-report { color: var(--purple); }
+  .item-card.resolved {
+    opacity: 0.55;
+    background: #f8fafc;
+  }
+  .item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .tag-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .tag-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .tag-blue { background: var(--blue-bg); color: #1d4ed8; border: 1px solid var(--blue-border); }
+
+  .item-headline {
+    font-weight: 800;
+    font-size: 0.96rem;
+    margin-left: 8px;
+  }
+  .item-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .badge-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--purple);
+    color: #fff;
+  }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .meta-strip {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .meta-strip span strong { color: #334155; }
+  .explanation-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 720px) { .explanation-grid { grid-template-columns: 1fr; } }
+  .fact-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .fact-box strong.box-title {
+    display: block;
+    color: #475569;
+    text-transform: uppercase;
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .action-box {
+    border-radius: 9px;
+    padding: 12px 14px;
+  }
+  .action-box.purple-theme {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+  }
+  .action-box.purple-theme strong.box-title {
+    display: block;
+    color: var(--purple);
+    text-transform: uppercase;
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .action-box.purple-theme .action-text { color: #4c1d95; font-weight: 600; }
+
+  .action-box.blue-theme {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+  }
+  .action-box.blue-theme strong.box-title {
+    display: block;
+    color: #1d4ed8;
+    text-transform: uppercase;
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .action-box.blue-theme .action-text { color: #1e3a8a; font-weight: 600; }
+
+  .action-box.amber-theme {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+  }
+  .action-box.amber-theme strong.box-title {
+    display: block;
+    color: #b45309;
+    text-transform: uppercase;
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .action-box.amber-theme .action-text { color: #78350f; font-weight: 600; }
+
+  .action-box.green-theme {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+  }
+  .action-box.green-theme strong.box-title {
+    display: block;
+    color: #047857;
+    text-transform: uppercase;
+    font-size: 0.73rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+  .action-box.green-theme .action-text { color: #064e3b; font-weight: 600; }
+
+  .candidates-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #cbd5e1;
+  }
+  .candidates-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 8px;
+  }
+  .cand-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.82rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    padding: 8px 12px;
+    border-radius: 7px;
+    margin-bottom: 6px;
+  }
+  .cand-row.shift-match {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+
+  .shift-hint {
+    margin-top: 12px;
+    background: var(--blue-bg);
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.84rem;
+    color: #1e3a8a;
+    line-height: 1.45;
+  }
+  .shift-hint strong { color: #1d4ed8; }
+
+  .empty-msg {
+    padding: 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+/* ===== ConciliaPay · tema v1 ===== */
+:root{--bg:#f4f6fa;--border:#e5e8f0;--primary:#1f5fe0;--primary-hover:#1749b8}
+body{letter-spacing:-.003em}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#cbd2de;border-radius:10px;border:2px solid var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+:where(select,input,textarea):focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(31,95,224,.16)}
+header{background:linear-gradient(180deg,#0d1730,#0a1427);border-bottom:1px solid rgba(255,255,255,.06);position:sticky;top:0;z-index:40;padding:12px 28px}
+header h1.brand{display:flex;align-items:center;gap:11px;font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
+.brand-logo{flex:0 0 36px;height:36px;border-radius:10px;box-shadow:0 4px 12px rgba(16,185,129,.28)}.brand-logo svg{display:block}
+header a.back-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#9fb0c9;padding:7px 12px;white-space:nowrap}
+header a.back-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.tab-bar{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:4px}
+.tab-btn{border-radius:9px;color:#9fb0c9;font-weight:600}.tab-btn:hover:not(.active){color:#fff;background:rgba(255,255,255,.06)}
+.tab-btn.active{background:linear-gradient(180deg,#2e6df0,#1f5fe0);color:#fff;box-shadow:0 1px 3px rgba(31,95,224,.45)}
+.container{margin:28px auto}
+.drop-card{border-radius:16px;border-color:#b9c7e0}
+.kpi{border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.05)}
+.group-banner{border-radius:16px}
+.btn{border-radius:10px;font-weight:650}
+.btn-primary{background:linear-gradient(180deg,#2e6df0,#1f5fe0);box-shadow:0 1px 2px rgba(31,95,224,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.06)}
+.toast{border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.28)}
+img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
+/* ===== responsivo ===== */
+@media(max-width:820px){
+ header{padding:10px 14px;gap:10px}
+ .title-group{width:100%;justify-content:space-between;gap:10px}
+ header h1.brand{font-size:1rem}
+ .tab-bar{width:100%}.tab-btn{flex:1;padding:9px 6px;font-size:.78rem;white-space:nowrap}
+ .container{margin:16px auto;padding:0 14px 48px}
+ .action-bar{flex-wrap:wrap}.action-bar .btn{flex:1 1 140px;justify-content:center}
+ [style*="grid-template-columns"]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+ table{display:block;max-width:100%;overflow-x:auto}
+ .kpi{padding:12px 14px}.kpi .sub{overflow-wrap:anywhere}
+ .toast{left:14px;right:14px;bottom:18px;text-align:center}
+}
+@media(max-width:420px){.drop-card{padding:16px}.group-banner{padding:14px 16px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <div>
+      <h1 class="brand"><span class="brand-logo"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><defs><linearGradient id="cp1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#059669"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#cp1)"/><rect x="6.5" y="9.5" width="19" height="13" rx="3" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M6.5 14.2h19" stroke="#fff" stroke-width="2.4"/><path d="M10.2 19h3.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>ConciliaPay</h1>
+    </div>
+  </div>
+  <nav class="tab-bar">
+    <button type="button" class="tab-btn active" data-tab="tabDiaria">Conciliação Diária</button>
+    <button type="button" class="tab-btn" data-tab="tabConsolidar">Consolidar Relatórios</button>
+  </nav>
+</header>
+
+<div class="container tab-panel" id="tabDiaria">
+  <div class="upload-grid">
+    <label class="drop-card" id="dropConciliadora">
+      <h3>1. Relatório da Conciliadora</h3>
+      <p>Envie o PDF ou planilha (XLSX/XLS) da Conciliadora</p>
+      <div class="file-status" id="statusConciliadora">Nenhum arquivo selecionado</div>
+      <input type="file" id="inputConciliadora" accept=".pdf,.xls,.xlsx,.csv">
+    </label>
+
+    <div class="drop-card" id="dropCaixa">
+      <h3>2. Relatórios do Sistema / Caixa (Até 3 arquivos: D-1, D, D+1)</h3>
+      <p>Selecione de 1 a 3 planilhas do Caixa (ex: <code>31out26</code>, <code>1nov26</code>, <code>2nov26</code>). A data é lida diretamente do nome do arquivo.</p>
+      <div class="file-status" id="statusCaixa">Clique ou arraste até 3 planilhas do Caixa</div>
+      <div class="caixa-files-list" id="caixaFilesList"></div>
+      <input type="file" id="inputCaixa" accept=".xls,.xlsx,.csv" multiple>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-outline" id="btnLimpar" type="button">Limpar</button>
+    <button class="btn btn-primary" id="btnAnalisar" type="button" disabled>Analisar Conciliação</button>
+  </div>
+
+  <div id="resultsArea" style="display:none;">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Conciliadora (Adquirente)</div>
+        <div class="val" id="kpiConcTotal">0</div>
+        <div class="sub" id="kpiConcVal">R$ 0,00</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Virada de Dia (D-1 / D+1)</div>
+        <div class="val" style="color:var(--primary);" id="kpiVirada">0</div>
+        <div class="sub" id="kpiViradaVal">R$ 0,00</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pares Sugeridos (Mesmo Valor)</div>
+        <div class="val" style="color:var(--amber);" id="kpiSugeridos">0</div>
+        <div class="sub" id="kpiSugeridosVal">R$ 0,00</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Relatório p/ Superiores</div>
+        <div class="val" style="color:var(--purple);" id="kpiSuperiores">0</div>
+        <div class="sub" id="kpiSuperioresVal">R$ 0,00</div>
+      </div>
+    </div>
+
+    <!-- BLOCO 1: CASOS QUE O OPERADOR PODE RESOLVER -->
+    <div class="group-banner group-resolver">
+      <h2 id="titleGrupoResolver">1. Casos que você pode resolver (0 ocorrências)</h2>
+      <p>Virada de dia e cupons com NSU, Autorização ou valor digitado errado. Corrija no WebPostos e concilie. Estes casos não entram no relatório.</p>
+    </div>
+
+    <!-- SEÇÃO 0: CONCILIADOS POR VIRADA DE TURNO (D-1 OU D+1) -->
+    <div class="section-box" id="boxVirada" style="display:none;">
+      <div class="section-header blue">
+        <div>
+          <h2 id="titleVirada">Localizados em Caixa Adjacente — Virada de Turno D-1 / D+1 (0 ocorrências)</h2>
+          <p>Transações da adquirente localizadas automaticamente no Caixa do dia anterior (D-1) ou dia seguinte (D+1) por NSU/Autorização.</p>
+        </div>
+      </div>
+      <div class="cards-list" id="listVirada"></div>
+    </div>
+
+    <!-- SEÇÃO 1: SUGESTÕES DE PAR NO CAIXA -->
+    <div class="section-box">
+      <div class="section-header amber">
+        <div>
+          <h2 id="titleSugeridos">Sugestões de Vínculo no Caixa (0 ocorrências)</h2>
+          <p>Transações da adquirente com cupons candidatos <strong>ainda não conciliados</strong> de mesmo valor nos arquivos do Caixa carregados (D-1, D ou D+1).</p>
+        </div>
+      </div>
+      <div class="cards-list" id="listSugeridos"></div>
+    </div>
+
+    <!-- BLOCO 2: CASOS QUE PRECISAM DOS SUPERIORES (ENTRAM NO RELATÓRIO) -->
+    <div class="group-banner group-superiores">
+      <h2 id="titleGrupoSuperiores">2. Casos que precisam dos superiores (0 ocorrências)</h2>
+      <p>Vendas na adquirente sem cupom no Caixa entram no Relatório Executivo. Os Lançamentos Não Conferidos no Caixa só entram se você marcar "Enviar ao Relatório" no card.</p>
+    </div>
+
+    <!-- EXPORTAÇÃO: RELATÓRIO EXECUTIVO DE CONCILIAÇÃO DE VENDAS -->
+    <div class="section-box">
+      <div class="section-header blue">
+        <div>
+          <h2>Relatório Executivo de Conciliação de Vendas</h2>
+          <p>Inclui somente os casos que precisam dos superiores (bloco 2). Mesmo padrão do relatório de Cartões &amp; PIX.</p>
+        </div>
+        <div class="export-controls">
+          <label class="export-field">Unidade
+            <select id="selPosto">
+              <option value="1">Posto 1</option>
+              <option value="2">Posto 2</option>
+              <option value="3">Posto 3</option>
+              <option value="4">Posto 4</option>
+              <option value="5">Posto 5</option>
+            </select>
+          </label>
+          <label class="export-field">Escopo
+            <select id="selEscopo">
+              <option value="divergencias_diretoria">Apenas Casos p/ Superiores (Diretoria)</option>
+              <option value="completo">Completo (Conciliados + Casos p/ Superiores)</option>
+            </select>
+          </label>
+          <div class="export-buttons">
+            <button class="btn btn-purple" id="btnExportPDF" type="button">Baixar PDF</button>
+            <button class="btn btn-purple" id="btnExportDOCX" type="button">Baixar Word (DOCX)</button>
+            <button class="btn btn-purple" id="btnExportXLSX" type="button">Baixar Excel (XLSX)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO 2: RELATÓRIO PARA SUPERIORES -->
+    <div class="section-box">
+      <div class="section-header purple">
+        <div>
+          <h2 id="titleSuperiores">Relatório EDI para Superiores (0 ocorrências • R$ 0,00)</h2>
+          <p>Vendas recebidas na adquirente sem cupom correspondente nos Caixas carregados (exigem ajuste retroativo ou conferência de D-1/D+1).</p>
+        </div>
+      </div>
+      <div class="cards-list" id="listSuperiores"></div>
+    </div>
+
+    <!-- SEÇÃO 3: DEMAIS DIVERGÊNCIAS DO CAIXA -->
+    <div class="section-box">
+      <div class="section-header green">
+        <div>
+          <h2 id="titleCaixaPendente">Lançamentos Não Conferidos no Caixa (0 ocorrências)</h2>
+          <p id="descCaixaPendente">Registros ainda não conciliados marcados como "Conferido = Falso" ou "Conciliado = Falso" no Caixa do dia auditado.</p>
+        </div>
+      </div>
+      <div class="cards-list" id="listCaixaPendente"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ABA: CONSOLIDAR RELATÓRIOS DIÁRIOS -->
+<div class="container tab-panel" id="tabConsolidar" style="display:none;">
+  <div class="section-box" style="margin-bottom:18px;">
+    <div class="section-header blue">
+      <div>
+        <h2>1. Período do Relatório</h2>
+        <p>Escolha as datas que vão aparecer no cabeçalho do relatório. Só os relatórios diários dentro deste período entram no consolidado.</p>
+      </div>
+      <div class="export-controls">
+        <label class="export-field">De
+          <input type="date" id="consDe">
+        </label>
+        <label class="export-field">Até
+          <input type="date" id="consAte">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="drop-card" id="dropRelatorios" style="margin-bottom:18px;">
+    <h3>2. Relatórios Diários (Excel)</h3>
+    <p>Arraste os arquivos <code>.xlsx</code> gerados pelo botão "Baixar Excel" da Conciliação Diária — um por dia, do mesmo posto. O app junta tudo em um relatório só, no mesmo padrão.</p>
+    <div class="file-status" id="statusRelatorios">Clique ou arraste os relatórios diários</div>
+    <div class="caixa-files-list" id="relatoriosList"></div>
+    <input type="file" id="inputRelatorios" accept=".xlsx,.xls" multiple>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-outline" id="btnLimparConsolidado" type="button">Limpar</button>
+  </div>
+
+  <div id="consolidadoArea" style="display:none;">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Dias no Período</div>
+        <div class="val" id="consKpiDias">0</div>
+        <div class="sub" id="consKpiPeriodo">-</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pendências p/ Superiores</div>
+        <div class="val" style="color:var(--purple);" id="consKpiPend">0</div>
+        <div class="sub" id="consKpiUnidade">-</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Vendas em Aberto na Adquirente</div>
+        <div class="val" style="color:#991b1b;" id="consKpiA">R$ 0,00</div>
+        <div class="sub">Soma dos dias</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Cupons em Aberto no WebPostos</div>
+        <div class="val" style="color:#1e3a8a;" id="consKpiB">R$ 0,00</div>
+        <div class="sub">Soma dos dias</div>
+      </div>
+    </div>
+
+    <div class="shift-hint" id="consMissing" style="display:none; margin: -8px 0 18px;"></div>
+
+    <div class="section-box">
+      <div class="section-header blue">
+        <div>
+          <h2 id="consTitle">Relatório Executivo Consolidado</h2>
+          <p id="consDesc">Junta os casos para superiores de todos os dias carregados.</p>
+        </div>
+        <div class="export-controls">
+          <label class="export-field">Escopo
+            <select id="selEscopoCons">
+              <option value="divergencias_diretoria">Apenas Casos p/ Superiores (Diretoria)</option>
+              <option value="completo">Completo (Conciliados + Casos p/ Superiores)</option>
+            </select>
+          </label>
+          <div class="export-buttons">
+            <button class="btn btn-purple" id="btnConsPDF" type="button">Baixar PDF</button>
+            <button class="btn btn-purple" id="btnConsDOCX" type="button">Baixar Word (DOCX)</button>
+            <button class="btn btn-purple" id="btnConsXLSX" type="button">Baixar Excel (XLSX)</button>
+          </div>
+        </div>
+      </div>
+      <div class="cards-list" id="consPreview"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copiado para a área de transferência!</div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+let conciliadoraRows = [];
+let caixaFilesStore = []; // Máximo 3 arquivos: { fileName, detectedDate, rows }
+let reportModel = null; // Modelo do Relatório Executivo de Conciliação de Vendas (exportação PDF/DOCX/XLSX)
+let lastAnalysis = null; // Resultado da última análise (para recalcular o relatório sem reanalisar)
+let sugestoesParaRelatorio = new Set(); // Índices das Sugestões em que nenhum cupom serve (enviadas ao relatório)
+let caixaParaRelatorio = new Set(); // Índices dos Lançamentos Não Conferidos (Seção 3) que o operador enviou ao relatório
+let conciliadoraFileDate = ''; // Data extraída do nome do arquivo da Conciliadora (fallback do Dia D)
+
+// Administradoras conciliadas em outro relatório (não aparecem no relatório da Conciliadora/Adquirente).
+// São ocultadas da Seção 3. Para incluir/remover uma, edite esta expressão.
+const OUTRAS_ADMINISTRADORAS_REGEX = /PREMMIA|ALELO/i;
+
+function isOutraAdministradora(caixaRow) {
+  return OUTRAS_ADMINISTRADORAS_REGEX.test(`${caixaRow.administradora || ''} ${caixaRow.bandeira || ''}`);
+}
+
+// Forma de pagamento normalizada: PIX, CREDITO, DEBITO, VOUCHER (vale), CARTEIRA (carteira digital/Premmia)
+function getPaymentGroup(text) {
+  const t = String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  if (!t.trim()) return '';
+  if (/PREMMIA|CARTEIRA/.test(t)) return 'CARTEIRA';
+  if (/\bPIX\b/.test(t)) return 'PIX';
+  if (/ALELO|TICKET|SODEXO|PLUXEE|\bVR\b|\bVALE\b|VOUCHER/.test(t)) return 'VOUCHER';
+  if (/CREDITO/.test(t)) return 'CREDITO';
+  if (/DEBITO|MAESTRO|ELECTRON/.test(t)) return 'DEBITO';
+  return '';
+}
+
+function getPaymentGroupCaixa(caixaRow) {
+  return getPaymentGroup(`${caixaRow.tipoCartao || ''} ${caixaRow.administradora || ''}`);
+}
+
+function isCardGroup(g) {
+  return g === 'CREDITO' || g === 'DEBITO';
+}
+
+function paymentGroupLabel(g) {
+  return { PIX: 'PIX', CREDITO: 'Crédito', DEBITO: 'Débito', VOUCHER: 'Vale', CARTEIRA: 'Carteira Digital' }[g] || 'Não identificado';
+}
+
+// Dia D auditado = data de movimento mais frequente na Conciliadora (fallback: data do nome do arquivo).
+function getDiaAuditado() {
+  const counts = {};
+  for (const it of conciliadoraRows) {
+    const d = parseDateBR(it.dataMovimento);
+    if (!d) continue;
+    const key = formatDateBR(d);
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  let best = '';
+  let max = 0;
+  for (const [dt, cnt] of Object.entries(counts)) {
+    if (cnt > max) { max = cnt; best = dt; }
+  }
+  return best || conciliadoraFileDate || '';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// =========================================================================
+// SANITIZAÇÃO E PARSING ROBUSTO DE VALORES, HORAS E CÓDIGOS
+// =========================================================================
+function escapeHTML(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function parseBRL(str) {
+  if (typeof str === 'number') return isNaN(str) ? 0 : str;
+  if (!str) return 0;
+  let s = String(str).replace(/R\$/gi, '').trim();
+  if (!s) return 0;
+  if (s.includes(',') && s.includes('.')) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.includes(',')) {
+    s = s.replace(',', '.');
+  }
+  const val = parseFloat(s.replace(/\s+/g, ''));
+  return isNaN(val) ? 0 : val;
+}
+
+function formatBRL(num) {
+  return (num || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatExcelTime(val) {
+  if (val === null || val === undefined || val === '') return '';
+  if (val instanceof Date && !isNaN(val)) {
+    const hh = String(val.getHours()).padStart(2, '0');
+    const mm = String(val.getMinutes()).padStart(2, '0');
+    const ss = String(val.getSeconds()).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+  if (typeof val === 'number') {
+    const frac = val % 1;
+    const totalSec = Math.round(frac * 86400);
+    const hh = String(Math.floor(totalSec / 3600) % 24).padStart(2, '0');
+    const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(totalSec % 60).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+  const s = String(val).trim();
+  const m = s.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+  return m ? m[1] : s;
+}
+
+function normalizeCode(val) {
+  if (val === null || val === undefined) return '';
+  let s = String(val).trim();
+  s = s.replace(/\.0+$/, '');
+  s = s.replace(/[\s\-]+/g, '').toUpperCase();
+  if (!s || s === '0' || s === 'S/N' || s === 'NAN' || s === 'NULL' || s === 'UNDEFINED') return '';
+  const stripped = s.replace(/^0+/, '');
+  return stripped || '0';
+}
+
+function isAlreadyConciliatedInSheet(conciliadoVal) {
+  if (conciliadoVal === true) return true;
+  const s = String(conciliadoVal || '').trim().toLowerCase();
+  return s === 'verdadeiro' || s === 'true' || s === 'sim' || s === 's' || s === '1';
+}
+
+function isRowTotalOrSummary(rowObjOrArray) {
+  const joined = (Array.isArray(rowObjOrArray) ? rowObjOrArray : Object.values(rowObjOrArray))
+    .map(v => String(v ?? '').trim().toLowerCase())
+    .join(' ');
+  return /\b(total\s*geral|subtotal|total\s*do\s*dia|total\s*liquid|resumo|quantidade\s*de\s*vendas)\b/.test(joined);
+}
+
+// =========================================================================
+// UTILITÁRIOS DE DATA
+// =========================================================================
+const MESES_PT = {
+  jan: '01', janeiro: '01',
+  fev: '02', fevereiro: '02',
+  mar: '03', marco: '03', 'março': '03',
+  abr: '04', abril: '04',
+  mai: '05', maio: '05',
+  jun: '06', junho: '06',
+  jul: '07', julho: '07',
+  ago: '08', agosto: '08',
+  set: '09', setembro: '09',
+  out: '10', outubro: '10',
+  nov: '11', novembro: '11',
+  dez: '12', dezembro: '12'
+};
+
+function isValidCalendarDate(dd, mm, yyyy) {
+  const d = parseInt(dd, 10);
+  const m = parseInt(mm, 10);
+  const y = parseInt(yyyy, 10);
+  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2099) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function extractDateFromFileName(fileName) {
+  const base = fileName.replace(/\.[^.]+$/, '').toLowerCase();
+
+  const monthRegex = /(?:^|[^0-9])(\d{1,2})[\s.\-_]*(jan(?:eiro)?|fev(?:ereiro)?|mar(?:[cç]o)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)[\s.\-_]*(\d{2,4})(?:$|[^0-9])/;
+  let m = base.match(monthRegex);
+  if (m) {
+    const dd = m[1].padStart(2, '0');
+    const mm = MESES_PT[m[2]] || '01';
+    const yyyy = m[3].length === 2 ? `20${m[3]}` : m[3];
+    if (isValidCalendarDate(dd, mm, yyyy)) return `${dd}/${mm}/${yyyy}`;
+  }
+
+  m = base.match(/(?:^|[^0-9])(\d{1,2})[\.\-_](\d{1,2})[\.\-_](\d{2,4})(?:$|[^0-9])/);
+  if (m) {
+    const dd = m[1].padStart(2, '0');
+    const mm = m[2].padStart(2, '0');
+    const yyyy = m[3].length === 2 ? `20${m[3]}` : m[3];
+    if (isValidCalendarDate(dd, mm, yyyy)) return `${dd}/${mm}/${yyyy}`;
+  }
+
+  m = base.match(/(?:^|[^0-9])(\d{2})(\d{2})(\d{4})(?:$|[^0-9])/);
+  if (m && isValidCalendarDate(m[1], m[2], m[3])) {
+    return `${m[1]}/${m[2]}/${m[3]}`;
+  }
+  m = base.match(/(?:^|[^0-9])(\d{2})(\d{2})(\d{2})(?:$|[^0-9])/);
+  if (m && isValidCalendarDate(m[1], m[2], `20${m[3]}`)) {
+    return `${m[1]}/${m[2]}/20${m[3]}`;
+  }
+
+  return '';
+}
+
+function parseDateBR(dateStr) {
+  if (!dateStr) return null;
+  if (dateStr instanceof Date && !isNaN(dateStr)) {
+    return new Date(dateStr.getFullYear(), dateStr.getMonth(), dateStr.getDate());
+  }
+  const s = String(dateStr).trim();
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (m) {
+    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+  }
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (m) {
+    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  }
+  if (/^\d{5}(?:\.\d+)?$/.test(s)) {
+    const serial = parseInt(s.split('.')[0], 10);
+    const utcDays = Math.floor(serial - 25569);
+    const d = new Date(utcDays * 86400 * 1000);
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+  return null;
+}
+
+function formatDateBR(dateObj) {
+  if (!dateObj || isNaN(dateObj)) return '';
+  const dd = String(dateObj.getDate()).padStart(2, '0');
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const yyyy = dateObj.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function addDaysBR(dateStr, days) {
+  const d = parseDateBR(dateStr);
+  if (!d) return '';
+  d.setDate(d.getDate() + days);
+  return formatDateBR(d);
+}
+
+function diffDays(dateStrA, dateStrB) {
+  const a = parseDateBR(dateStrA);
+  const b = parseDateBR(dateStrB);
+  if (!a || !b) return null;
+  const msPerDay = 86400000;
+  return Math.round((b.getTime() - a.getTime()) / msPerDay);
+}
+
+function getRelativeDayLabel(concDateStr, caixaDateStr) {
+  if (!concDateStr || !caixaDateStr) return caixaDateStr || 'Data não identificada';
+  const diff = diffDays(concDateStr, caixaDateStr);
+  if (diff === 0) return `${caixaDateStr} (Dia D • Mesmo dia)`;
+  if (diff === 1) return `${caixaDateStr} (D+1 • Dia seguinte)`;
+  if (diff === -1) return `${caixaDateStr} (D-1 • Dia anterior)`;
+  if (diff !== null) return `${caixaDateStr} (D${diff > 0 ? '+' + diff : diff})`;
+  return caixaDateStr;
+}
+
+// =========================================================================
+// PARSER DA CONCILIADORA
+// =========================================================================
+async function parseConciliadoraFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const fileDateFallback = extractDateFromFileName(file.name);
+  if (ext === 'pdf') {
+    return await parseConciliadoraPDF(file, fileDateFallback);
+  } else {
+    return await parseConciliadoraExcel(file, fileDateFallback);
+  }
+}
+
+async function parseConciliadoraPDF(file, fileDateFallback) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const results = [];
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+
+    const rowsMap = [];
+    for (const item of content.items) {
+      const text = item.str.trim();
+      if (!text) continue;
+      const x = item.transform[4];
+      const y = item.transform[5];
+
+      let row = rowsMap.find(r => Math.abs(r.y - y) <= 3.5);
+      if (!row) {
+        row = { y, items: [] };
+        rowsMap.push(row);
+      }
+      row.items.push({ x, text });
+    }
+
+    rowsMap.sort((a, b) => b.y - a.y);
+    for (const r of rowsMap) {
+      r.items.sort((a, b) => a.x - b.x);
+    }
+
+    let isContinuationPage = false;
+    for (const r of rowsMap) {
+      const lineTxt = r.items.map(i => i.text).join(' ');
+      if (/Valor\s*L[ií]quido/i.test(lineTxt) && !/Autoriza/i.test(lineTxt)) {
+        isContinuationPage = true;
+        break;
+      }
+    }
+    if (isContinuationPage) continue;
+
+    for (const r of rowsMap) {
+      const mergedItems = [];
+      for (const it of r.items) {
+        if (mergedItems.length > 0 && /^R\$$/i.test(mergedItems[mergedItems.length - 1].text) && /^[\d.,]+$/.test(it.text)) {
+          mergedItems[mergedItems.length - 1].text += ' ' + it.text;
+        } else {
+          mergedItems.push({ x: it.x, text: it.text });
+        }
+      }
+
+      const fullLine = mergedItems.map(i => i.text).join(' ');
+      if (/Administradora|Adquirente|Conciliação de Cartão|Valor Liquido|Página|Total\s*Geral|Subtotal/i.test(fullLine)) continue;
+
+      const moneyValues = [];
+      for (const it of mergedItems) {
+        const matches = it.text.match(/R\$\s*[\d.,]+/g);
+        if (matches) {
+          for (const m of matches) {
+            moneyValues.push({ x: it.x, val: parseBRL(m) });
+          }
+        }
+      }
+
+      const timeTokens = mergedItems.filter(i => /^\d{2}:\d{2}:\d{2}$/.test(i.text));
+      const dateTokens = mergedItems.filter(i => /^\d{2}\/\d{2}\/\d{4}$/.test(i.text));
+
+      let auth = '';
+      let nsu = '';
+      let bandeira = '';
+      let adquirente = '';
+
+      for (const it of mergedItems) {
+        const txt = it.text.trim();
+        if (/^(gef|1)$/i.test(txt)) continue;
+        if (/^R\$/.test(txt) || /^%/.test(txt) || /^\d{2}\/\d{2}\/\d{4}$/.test(txt) || /^\d{2}:\d{2}:\d{2}$/.test(txt)) continue;
+
+        if (/^(Cielo|Rede|Getnet|Stone|PagSeguro|Bin|Safrapay|Alelo|Ticket|Sodexo|VR|Pluxee|Sipag|Vero|Fiserv)$/i.test(txt)) {
+          adquirente = txt;
+          continue;
+        }
+        if (/TEF|CARTAO|CARTÃO|CREDITO|CRÉDITO|DEBITO|DÉBITO|VISA|MASTER|ELO|AMEX|HIPER|PIX|ALELO|TICKET|SODEXO|PREPAGO|PREMMIA/i.test(txt)) {
+          bandeira = bandeira ? (bandeira + ' ' + txt) : txt;
+          continue;
+        }
+        if (/^[A-Z0-9]{4,24}$/i.test(txt)) {
+          if (!auth) {
+            auth = txt.toUpperCase();
+          } else if (!nsu) {
+            nsu = txt;
+          }
+        }
+      }
+
+      if (!nsu && !auth && dateTokens.length === 0) continue;
+
+      const nonZeroMoney = moneyValues.filter(m => m.val > 0);
+      const valorReal = nonZeroMoney.length > 0 ? nonZeroMoney[nonZeroMoney.length - 1].val : 0;
+
+      const nonZeroTime = timeTokens.find(t => t.text !== '00:00:00');
+      const horaReal = nonZeroTime ? nonZeroTime.text : (timeTokens[0]?.text || '00:00:00');
+
+      const dataMovimento = dateTokens[0]?.text || fileDateFallback || '';
+      const bomPara = dateTokens[1]?.text || '';
+
+      if (valorReal > 0 && (nsu || auth)) {
+        results.push({
+          origem: 'Conciliadora',
+          dataMovimento,
+          bomPara,
+          hora: horaReal,
+          valor: valorReal,
+          nsu,
+          auth,
+          bandeira: bandeira || 'Não identificada',
+          adquirente: adquirente || 'Adquirente'
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
+async function parseConciliadoraExcel(file, fileDateFallback) {
+  const data = await file.arrayBuffer();
+  const wb = XLSX.read(data, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  if (matrix.length < 2) return [];
+
+  let headerRowIdx = 0;
+  for (let i = 0; i < Math.min(10, matrix.length); i++) {
+    const rowStr = matrix[i].map(c => String(c).trim()).join(' ');
+    if (/(valor|nsu|autoriza|movimento|administradora|adquirente)/i.test(rowStr)) {
+      headerRowIdx = i;
+      break;
+    }
+  }
+
+  const headers = matrix[headerRowIdx].map(h => String(h).trim());
+  const parIdx = headers.findIndex(h => /^par$/i.test(h));
+  const startCol = parIdx >= 0 ? parIdx + 1 : 0;
+
+  const findCol = (regex, from = startCol) => {
+    for (let c = from; c < headers.length; c++) {
+      if (regex.test(headers[c])) return c;
+    }
+    return headers.findIndex(h => regex.test(h));
+  };
+
+  const colAuth = findCol(/autoriza/i, 0);
+  const colNsu = findCol(/^nsu$/i, 0);
+  const colAdm = findCol(/administradora/i, startCol);
+  const colAdq = findCol(/adquirente/i, startCol);
+  const colMov = findCol(/movimento|data/i, startCol);
+  const colHora = findCol(/^hora$|hor[aá]rio/i, startCol);
+  const colBomPara = findCol(/bom\s*para/i, startCol);
+  const colValor = findCol(/^valor$|valor\s*bruto/i, startCol);
+
+  // Colunas de status do lado da Conciliadora (à direita de "Par"). Quando o relatório vem completo,
+  // as vendas já pareadas pelo sistema trazem Conciliado/Vinculado = VERDADEIRO e devem ser ignoradas.
+  const findColRightSide = (regex) => {
+    if (parIdx < 0) return -1;
+    for (let c = startCol; c < headers.length; c++) {
+      if (regex.test(headers[c])) return c;
+    }
+    return -1;
+  };
+  const colConcStatus = findColRightSide(/^conciliado$/i);
+  const colVincStatus = findColRightSide(/^vinculado$/i);
+
+  // Valor do lado do Sistema (à esquerda de "Par"), usado no relatório de conciliados.
+  let colValorSistema = -1;
+  if (parIdx > 0) {
+    for (let c = 0; c < parIdx; c++) {
+      if (/^valor$|valor\s*bruto/i.test(headers[c])) { colValorSistema = c; break; }
+    }
+  }
+
+  const results = [];
+  const jaConciliadas = [];
+  let ignoradasJaConciliadas = 0;
+  for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r];
+    if (!row || row.length === 0) continue;
+    if (isRowTotalOrSummary(row)) continue;
+
+    const valor = colValor >= 0 ? parseBRL(row[colValor]) : 0;
+    const nsu = colNsu >= 0 ? String(row[colNsu]).trim().replace(/\.0+$/, '') : '';
+    const auth = colAuth >= 0 ? String(row[colAuth]).trim().replace(/\.0+$/, '') : '';
+    const hora = colHora >= 0 ? formatExcelTime(row[colHora]) : '00:00:00';
+
+    const bandeira = colAdm >= 0 ? String(row[colAdm]).trim() : '';
+    const adquirente = colAdq >= 0 ? String(row[colAdq]).trim() : '';
+    const rawMov = colMov >= 0 ? row[colMov] : '';
+    const parsedMov = parseDateBR(rawMov);
+    const dataMovimento = (parsedMov ? formatDateBR(parsedMov) : String(rawMov).trim()) || fileDateFallback;
+    const bomPara = colBomPara >= 0 ? String(row[colBomPara]).trim() : '';
+
+    const registro = {
+      origem: 'Conciliadora',
+      dataMovimento,
+      bomPara,
+      hora: hora || '00:00:00',
+      valor,
+      nsu,
+      auth,
+      bandeira: bandeira || 'Não identificada',
+      adquirente: adquirente || 'Adquirente'
+    };
+
+    // Vendas já pareadas pelo sistema (Conciliado/Vinculado = VERDADEIRO) ficam fora da análise.
+    const jaConciliada =
+      (colConcStatus >= 0 && isAlreadyConciliatedInSheet(row[colConcStatus])) ||
+      (colVincStatus >= 0 && isAlreadyConciliatedInSheet(row[colVincStatus]));
+    if (jaConciliada) {
+      ignoradasJaConciliadas++;
+      if (valor > 0) {
+        registro.valorSistema = colValorSistema >= 0 ? parseBRL(row[colValorSistema]) : valor;
+        jaConciliadas.push(registro);
+      }
+      continue;
+    }
+
+    if (valor > 0 && (nsu || auth)) {
+      results.push(registro);
+    }
+  }
+  results.ignoradasJaConciliadas = ignoradasJaConciliadas;
+  results.jaConciliadas = jaConciliadas;
+  return results;
+}
+
+// =========================================================================
+// PARSER DO CAIXA / ERP
+// =========================================================================
+async function parseCaixaFileWithDate(file) {
+  const data = await file.arrayBuffer();
+  const wb = XLSX.read(data, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  const results = [];
+  const dateCounts = {};
+
+  const dateFromFileName = extractDateFromFileName(file.name);
+
+  if (matrix.length < 2) {
+    return {
+      fileName: file.name,
+      detectedDate: dateFromFileName || 'Data não identificada',
+      rows: []
+    };
+  }
+
+  let headerRowIdx = 0;
+  for (let i = 0; i < Math.min(10, matrix.length); i++) {
+    const rowStr = matrix[i].map(c => String(c).trim()).join(' ');
+    if (/(valor|cupom|nsu|autoriza|administradora|conferido|conciliado)/i.test(rowStr)) {
+      headerRowIdx = i;
+      break;
+    }
+  }
+
+  const headers = matrix[headerRowIdx].map(h => String(h).trim());
+  const findCol = (regex) => headers.findIndex(h => regex.test(h));
+
+  const colValor = findCol(/^valor$|valor\s*bruto/i);
+  const colNsu = findCol(/^nsu$/i);
+  const colAuth = findCol(/autoriza/i);
+  const colCupom = findCol(/cupom|coo|documento/i);
+  const colHora = findCol(/hor[aá]rio|hora/i);
+  const colAdm = findCol(/^administradora$|modalidade/i);
+  const colBandeira = findCol(/bandeira/i);
+  const colConferido = findCol(/conferido/i);
+  const colConciliado = findCol(/conciliado/i);
+  const colBomPara = findCol(/bom\s*para/i);
+  const colTipoCartao = findCol(/tipo\s*cart/i);
+  const colData = findCol(/movimento|emiss[aã]o|^data$|data\s*venda|dt/i);
+
+  for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r];
+    if (!row || row.length === 0) continue;
+    if (isRowTotalOrSummary(row)) continue;
+
+    const valor = colValor >= 0 ? parseBRL(row[colValor]) : 0;
+    const nsu = colNsu >= 0 ? String(row[colNsu]).trim().replace(/\.0+$/, '') : '';
+    const auth = colAuth >= 0 ? String(row[colAuth]).trim().replace(/\.0+$/, '') : '';
+    const cupom = colCupom >= 0 ? String(row[colCupom]).trim().replace(/\.0+$/, '') : '';
+    const hora = colHora >= 0 ? formatExcelTime(row[colHora]) : '';
+    const administradora = colAdm >= 0 ? String(row[colAdm]).trim() : '';
+    const bandeira = colBandeira >= 0 ? String(row[colBandeira]).trim() : '';
+    const conferido = colConferido >= 0 ? String(row[colConferido]).trim() : '';
+    const conciliado = colConciliado >= 0 ? String(row[colConciliado]).trim() : '';
+    const bomPara = colBomPara >= 0 ? String(row[colBomPara]).trim() : '';
+
+    const rawData = colData >= 0 ? row[colData] : '';
+    const parsedData = parseDateBR(rawData);
+    const rowColDate = parsedData ? formatDateBR(parsedData) : '';
+
+    if (rowColDate) {
+      dateCounts[rowColDate] = (dateCounts[rowColDate] || 0) + 1;
+    }
+
+    if (valor > 0 || nsu || auth || cupom) {
+      results.push({
+        id: r + 1,
+        fileName: file.name,
+        dataCaixa: dateFromFileName || rowColDate,
+        cupom: cupom || 'S/N',
+        nsu,
+        auth,
+        hora,
+        valor,
+        administradora,
+        bandeira,
+        conferido,
+        conciliado,
+        bomPara,
+        tipoCartao: colTipoCartao >= 0 ? String(row[colTipoCartao]).trim() : '',
+        matched: false
+      });
+    }
+  }
+
+  let detectedDate = dateFromFileName;
+  if (!detectedDate) {
+    let maxCount = 0;
+    for (const [dt, cnt] of Object.entries(dateCounts)) {
+      if (cnt > maxCount) {
+        maxCount = cnt;
+        detectedDate = dt;
+      }
+    }
+  }
+
+  results.forEach(row => {
+    if (!row.dataCaixa) row.dataCaixa = detectedDate;
+  });
+
+  return {
+    fileName: file.name,
+    detectedDate: detectedDate || 'Data não identificada',
+    rows: results
+  };
+}
+
+// =========================================================================
+// MOTOR DE CRUZAMENTO INTELIGENTE (D, D-1 E D+1 VIA DATAS)
+// =========================================================================
+function runReconciliation() {
+  if (conciliadoraRows.length === 0 || caixaFilesStore.length === 0) return;
+
+  const allCaixaRows = caixaFilesStore.flatMap(f => f.rows);
+  allCaixaRows.forEach(c => c.matched = false);
+
+  const viradaMatches = [];
+  const conciliadosMesmoDia = [];
+  const pendentesSemMatchExato = [];
+  const sugeridos = [];
+  const superiores = [];
+
+  const loadedDatesSet = new Set(caixaFilesStore.map(f => f.detectedDate).filter(Boolean));
+
+  // PASSO 1: Matches exatos (NSU ou Auth + Valor)
+  for (const item of conciliadoraRows) {
+    const nsuNorm = normalizeCode(item.nsu);
+    const authNorm = normalizeCode(item.auth);
+    const concDate = item.dataMovimento;
+
+    const findExactInFilter = (predicate) => {
+      let m = null;
+      if (nsuNorm) {
+        m = allCaixaRows.find(c => !c.matched && predicate(c) && normalizeCode(c.nsu) === nsuNorm && Math.abs(c.valor - item.valor) < 0.05);
+      }
+      if (!m && authNorm) {
+        m = allCaixaRows.find(c => !c.matched && predicate(c) && normalizeCode(c.auth) === authNorm && Math.abs(c.valor - item.valor) < 0.05);
+      }
+      return m;
+    };
+
+    // 1A. Mesmo dia (D)
+    const exactSameDay = findExactInFilter(c => !concDate || !c.dataCaixa || diffDays(concDate, c.dataCaixa) === 0);
+    if (exactSameDay) {
+      exactSameDay.matched = true;
+      conciliadosMesmoDia.push({ item, caixaRow: exactSameDay });
+      continue;
+    }
+
+    // 1B. Dia seguinte (D+1) ou Dia anterior (D-1)
+    const exactAdjacentDay = findExactInFilter(c => {
+      const d = diffDays(concDate, c.dataCaixa);
+      return d === 1 || d === -1;
+    });
+
+    if (exactAdjacentDay) {
+      exactAdjacentDay.matched = true;
+      const d = diffDays(concDate, exactAdjacentDay.dataCaixa);
+      viradaMatches.push({
+        item,
+        caixaRow: exactAdjacentDay,
+        shiftType: d === 1 ? 'D+1 (Dia Seguinte)' : 'D-1 (Dia Anterior)',
+        shiftDirection: d === 1 ? 'D+1' : 'D-1'
+      });
+      continue;
+    }
+
+    pendentesSemMatchExato.push(item);
+  }
+
+  // PASSO 2A: Agrupa parcelas da mesma venda (mesmo NSU + Autorização + data) em um único item
+  // (ex.: crédito parcelado 2x aparece em 2 linhas na Conciliadora; no Caixa pode estar com o valor total).
+  const gruposPendentes = [];
+  const grupoIndex = new Map();
+  for (const item of pendentesSemMatchExato) {
+    const nsuNorm = normalizeCode(item.nsu);
+    const authNorm = normalizeCode(item.auth);
+    const key = (nsuNorm && authNorm) ? `${nsuNorm}|${authNorm}|${item.dataMovimento}` : null;
+    if (key && grupoIndex.has(key)) {
+      const g = grupoIndex.get(key);
+      g.valoresParcelas.push(item.valor);
+      g.valor = Math.round((g.valor + item.valor) * 100) / 100;
+      g.parcelas++;
+      continue;
+    }
+    const g = { ...item, parcelas: 1, valoresParcelas: [item.valor] };
+    gruposPendentes.push(g);
+    if (key) grupoIndex.set(key, g);
+  }
+
+  // PASSO 2B: Candidatos livres (!c.matched, não conciliados na planilha e de forma de pagamento compatível)
+  for (const item of gruposPendentes) {
+    const nsuNorm = normalizeCode(item.nsu);
+    const authNorm = normalizeCode(item.auth);
+    const concDate = item.dataMovimento;
+    const grupoItem = getPaymentGroup(item.bandeira);
+    const itemEhOutraAdm = OUTRAS_ADMINISTRADORAS_REGEX.test(`${item.bandeira} ${item.adquirente}`);
+    const valoresAlvo = [item.valor, ...(item.parcelas > 1 ? item.valoresParcelas : [])];
+    const hints = new Map();
+
+    const candidatos = allCaixaRows.filter(c => {
+      if (c.matched) return false;
+      if (isAlreadyConciliatedInSheet(c.conciliado)) return false;
+      if (isOutraAdministradora(c) && !itemEhOutraAdm) return false;
+
+      // Forma de pagamento: PIX só com PIX; cartão (crédito/débito) só com cartão.
+      const grupoCx = getPaymentGroupCaixa(c);
+      const ambosCartao = isCardGroup(grupoItem) && isCardGroup(grupoCx);
+      if (grupoItem && grupoCx && grupoItem !== grupoCx && !ambosCartao) return false;
+
+      const cNsu = normalizeCode(c.nsu);
+      const cAuth = normalizeCode(c.auth);
+      const codigoMesmoCampo = (nsuNorm && cNsu === nsuNorm) || (authNorm && cAuth === authNorm);
+      const codigoTrocado = (nsuNorm && cAuth === nsuNorm) || (authNorm && cNsu === authNorm);
+
+      let melhorDiff = Infinity;
+      let valorAlvo = item.valor;
+      for (const v of valoresAlvo) {
+        const d = Math.abs(c.valor - v);
+        if (d < melhorDiff) { melhorDiff = d; valorAlvo = v; }
+      }
+      const valorConfere = melhorDiff < 0.05;
+      if (!valorConfere && !codigoMesmoCampo && !codigoTrocado) return false;
+
+      const pistas = [];
+      let score = 0;
+      if (codigoTrocado) { pistas.push(`NSU/Autorização da venda aparece no cupom em campo trocado (NSU ${c.nsu || '-'} / Auth ${c.auth || '-'})`); score += 100; }
+      else if (codigoMesmoCampo) { pistas.push('NSU ou Autorização confere'); score += 100; }
+      if (melhorDiff < 0.005) { score += 30; }
+      else if (valorConfere) { pistas.push(`Valor digitado diferente: ${formatBRL(c.valor)} no Caixa × ${formatBRL(valorAlvo)} na Adquirente`); score += 20; }
+      else { pistas.push(`Valor diferente: ${formatBRL(c.valor)} no Caixa × ${formatBRL(valorAlvo)} na Adquirente`); }
+      if (item.parcelas > 1 && Math.abs(c.valor - item.valor) < 0.05) pistas.push(`Valor igual ao total da venda parcelada (${item.parcelas}x)`);
+      if (ambosCartao && grupoItem !== grupoCx) pistas.push(`Modalidade diferente: ${paymentGroupLabel(grupoCx)} no Caixa × ${paymentGroupLabel(grupoItem)} na Adquirente`);
+      else if (grupoItem && grupoItem === grupoCx) score += 10;
+      score -= 5 * Math.abs(diffDays(concDate, c.dataCaixa) ?? 3);
+
+      const totalParcelado = item.parcelas > 1 && Math.abs(c.valor - item.valor) < 0.05;
+      hints.set(c, { pistas, score, valorAlvo, valorDiferente: melhorDiff >= 0.005, totalParcelado });
+      return true;
+    });
+
+    candidatos.sort((a, b) => hints.get(b).score - hints.get(a).score);
+
+    const dMinus1 = addDaysBR(concDate, -1);
+    const dPlus1 = addDaysBR(concDate, 1);
+    const missingDates = [];
+    const missingDiaD = !!concDate && !!parseDateBR(concDate) && !loadedDatesSet.has(concDate);
+    if (missingDiaD) missingDates.push(`${concDate} (Dia D)`);
+    if (dMinus1 && !loadedDatesSet.has(dMinus1)) missingDates.push(`${dMinus1} (D-1)`);
+    if (dPlus1 && !loadedDatesSet.has(dPlus1)) missingDates.push(`${dPlus1} (D+1)`);
+
+    if (candidatos.length > 0) {
+      const topCand = candidatos[0];
+      if (hints.get(topCand).totalParcelado) {
+        // Venda parcelada na adquirente lançada à vista (1 linha com o valor total) no Caixa:
+        // a alteração de parcelas é bloqueada para o operador → vai para os superiores.
+        superiores.push({ item, missingDates, missingDiaD, cupomParcelado: topCand });
+      } else {
+        sugeridos.push({ item, candidatos, hints, missingDates, missingDiaD });
+      }
+    } else {
+      superiores.push({ item, missingDates, missingDiaD });
+    }
+  }
+
+  // Cupons já apresentados como candidatos na Seção 1 não se repetem na Seção 3.
+  const cuponsSugeridos = new Set([
+    ...sugeridos.flatMap(s => s.candidatos),
+    ...superiores.filter(e => e.cupomParcelado).map(e => e.cupomParcelado)
+  ]);
+  const todosPendentes = allCaixaRows.filter(c =>
+    !c.matched &&
+    !cuponsSugeridos.has(c) &&
+    !isAlreadyConciliatedInSheet(c.conciliado) &&
+    (/falso|false|n[aã]o/i.test(c.conferido) || /falso|false|n[aã]o/i.test(c.conciliado))
+  );
+
+  // Seção 3 mostra apenas o Caixa do Dia D auditado (D-1 e D+1 servem só de apoio para viradas)
+  // e oculta administradoras conciliadas em outro relatório (PREMMIA, ALELO).
+  const diaAuditado = getDiaAuditado();
+  const filtrarPorDia = !!diaAuditado && loadedDatesSet.has(diaAuditado);
+  let ocultosOutroDia = 0;
+  let ocultosOutraAdm = 0;
+  const caixaPendentes = todosPendentes.filter(c => {
+    if (filtrarPorDia && c.dataCaixa !== diaAuditado) { ocultosOutroDia++; return false; }
+    if (isOutraAdministradora(c)) { ocultosOutraAdm++; return false; }
+    return true;
+  });
+  const caixaPendentesInfo = { diaAuditado: filtrarPorDia ? diaAuditado : '', ocultosOutroDia, ocultosOutraAdm };
+
+  sugestoesParaRelatorio = new Set();
+  caixaParaRelatorio = new Set();
+  lastAnalysis = { viradaMatches, conciliadosMesmoDia, sugeridos, superiores, caixaPendentes, diaAuditado };
+  reportModel = buildReportModel(lastAnalysis);
+  renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, caixaPendentesInfo);
+}
+
+// Contadores dos blocos 1 e 2 (considera as Sugestões enviadas ao relatório pelo operador)
+function updateGrupoBanners() {
+  if (!lastAnalysis) return;
+  const { viradaMatches, sugeridos, superiores, caixaPendentes } = lastAnalysis;
+  const sum = arr => arr.reduce((acc, v) => acc + v, 0);
+  const sugFicam = sugeridos.filter((_, i) => !sugestoesParaRelatorio.has(i));
+  const sugVao = sugeridos.filter((_, i) => sugestoesParaRelatorio.has(i));
+  const nResolver = viradaMatches.length + sugFicam.length;
+  const cxVao = caixaPendentes.filter((_, i) => caixaParaRelatorio.has(i));
+  const nSuperiores = superiores.length + cxVao.length + sugVao.length;
+  const valResolver = sum(viradaMatches.map(v => v.item.valor)) + sum(sugFicam.map(s => s.item.valor));
+  const valSuperiores = sum(superiores.map(e => e.item.valor)) + sum(cxVao.map(c => c.valor)) + sum(sugVao.map(s => s.item.valor));
+  document.getElementById('titleGrupoResolver').textContent = `1. Casos que você pode resolver (${nResolver} ${nResolver === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(valResolver)})`;
+  document.getElementById('titleGrupoSuperiores').textContent = `2. Casos que precisam dos superiores (${nSuperiores} ${nSuperiores === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(valSuperiores)})` +
+    (sugVao.length ? ` — inclui ${sugVao.length} sugestão(ões) descartada(s) por você` : '') +
+    (cxVao.length ? ` — inclui ${cxVao.length} lançamento(s) do Caixa enviado(s) por você` : '');
+}
+
+// Operador escolheu enviar um Lançamento Não Conferido do Caixa (Seção 3) para o relatório
+window.toggleCaixaRelatorio = function(idx, enviar) {
+  if (!lastAnalysis) return;
+  if (enviar) caixaParaRelatorio.add(idx); else caixaParaRelatorio.delete(idx);
+  const card = document.getElementById(`cx-${idx}`);
+  if (card) card.classList.toggle('to-report', enviar);
+  reportModel = buildReportModel(lastAnalysis);
+  updateGrupoBanners();
+  showToast(enviar ? 'Lançamento do Caixa enviado para o Relatório.' : 'Lançamento do Caixa retirado do Relatório.');
+};
+
+// Operador marcou que nenhum cupom sugerido serve: a venda vai para o relatório (bloco 2)
+window.toggleSugestaoRelatorio = function(idx, enviar) {
+  if (!lastAnalysis) return;
+  if (enviar) sugestoesParaRelatorio.add(idx); else sugestoesParaRelatorio.delete(idx);
+  const card = document.getElementById(`sug-${idx}`);
+  if (card) card.classList.toggle('to-report', enviar);
+  reportModel = buildReportModel(lastAnalysis);
+  updateGrupoBanners();
+  showToast(enviar ? 'Venda enviada para o Relatório (bloco 2).' : 'Venda voltou para as sugestões (bloco 1).');
+};
+
+function renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, caixaPendentesInfo = {}) {
+  document.getElementById('resultsArea').style.display = 'block';
+
+  const totalConcVal = conciliadoraRows.reduce((acc, i) => acc + i.valor, 0);
+  const totalViradaVal = viradaMatches.reduce((acc, v) => acc + v.item.valor, 0);
+  const totalSugVal = sugeridos.reduce((acc, s) => acc + s.item.valor, 0);
+  const totalSupVal = superiores.reduce((acc, s) => acc + s.item.valor, 0);
+
+  document.getElementById('kpiConcTotal').textContent = conciliadoraRows.length;
+  document.getElementById('kpiConcVal').textContent = formatBRL(totalConcVal);
+
+  document.getElementById('kpiVirada').textContent = viradaMatches.length;
+  document.getElementById('kpiViradaVal').textContent = formatBRL(totalViradaVal);
+
+  document.getElementById('kpiSugeridos').textContent = sugeridos.length;
+  document.getElementById('kpiSugeridosVal').textContent = formatBRL(totalSugVal);
+
+  document.getElementById('kpiSuperiores').textContent = superiores.length;
+  document.getElementById('kpiSuperioresVal').textContent = formatBRL(totalSupVal);
+
+  updateGrupoBanners();
+
+  // =========================================================================
+  // SEÇÃO 0: VIRADA DE TURNO (COM FATO + AÇÃO PRÁTICA PARA O OPERADOR)
+  // =========================================================================
+  const boxVirada = document.getElementById('boxVirada');
+  if (viradaMatches.length > 0) {
+    boxVirada.style.display = 'block';
+    document.getElementById('titleVirada').textContent = `Localizados em Caixa Adjacente — Virada de Turno D-1 / D+1 (${viradaMatches.length} ${viradaMatches.length === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(totalViradaVal)})`;
+    document.getElementById('listVirada').innerHTML = viradaMatches.map((v, idx) => {
+      const it = v.item;
+      const cx = v.caixaRow;
+      const relDia = v.shiftDirection === 'D-1' ? 'no dia anterior (D-1)' : 'no dia seguinte (D+1)';
+      const statusPlanilha = isAlreadyConciliatedInSheet(cx.conciliado)
+        ? `já consta como <strong>Conciliado</strong> no movimento de ${escapeHTML(cx.dataCaixa)}`
+        : `está como <strong>Não Conciliado</strong> no movimento de ${escapeHTML(cx.dataCaixa)}`;
+
+      return `
+        <div class="item-card" id="vir-${idx}">
+          <div class="item-top">
+            <div>
+              <span class="tag tag-blue">VIRADA DE TURNO • ${escapeHTML(v.shiftType)}</span>
+              <span class="item-headline">— ${formatBRL(it.valor)} às ${escapeHTML(it.hora)} (NSU ${escapeHTML(it.nsu || 'S/N')})</span>
+            </div>
+            <div class="item-actions">
+              <label class="check-label">
+                <input type="checkbox" onchange="document.getElementById('vir-${idx}').classList.toggle('resolved', this.checked)">
+                Conferido
+              </label>
+            </div>
+          </div>
+          <div class="meta-strip">
+            <span><strong>Data Conciliadora (D):</strong> ${escapeHTML(it.dataMovimento || '-')} às ${escapeHTML(it.hora)}</span>
+            <span><strong>Data Caixa (${escapeHTML(v.shiftType)}):</strong> ${escapeHTML(cx.dataCaixa || '-')} (${escapeHTML(cx.fileName)}) às ${escapeHTML(cx.hora || '-')}</span>
+            <span><strong>Cupom Caixa:</strong> ${escapeHTML(cx.cupom)}</span>
+            <span><strong>NSU:</strong> ${escapeHTML(it.nsu || '-')}</span>
+            <span><strong>Auth:</strong> ${escapeHTML(it.auth || '-')}</span>
+            <span><strong>Valor:</strong> ${formatBRL(it.valor)}</span>
+          </div>
+          <div class="explanation-grid">
+            <div class="fact-box">
+              <strong class="box-title">FATO (O que aconteceu):</strong>
+              <div>Esta venda da ${escapeHTML(it.adquirente)} caiu na conciliadora em <strong>${escapeHTML(it.dataMovimento || '-')} às ${escapeHTML(it.hora)}</strong>, mas o <strong>Cupom ${escapeHTML(cx.cupom)}</strong> foi emitido no Caixa ${relDia} em <strong>${escapeHTML(cx.dataCaixa || '-')} às ${escapeHTML(cx.hora || '-')}</strong> (mesmo NSU <strong>${escapeHTML(it.nsu || '-')}</strong> / Auth <strong>${escapeHTML(it.auth || '-')}</strong>).</div>
+            </div>
+            <div class="action-box blue-theme">
+              <strong class="box-title">AÇÃO (O que você deve fazer):</strong>
+              <div class="action-text">Não é preciso lançar nada novo nem enviar aos superiores. Apenas abra o movimento de <strong>${escapeHTML(cx.dataCaixa || '-')}</strong> no ERP, localize o <strong>Cupom ${escapeHTML(cx.cupom)}</strong> (que ${statusPlanilha}) e marque-o como conciliado/conferido junto ao extrato de ${escapeHTML(cx.dataCaixa || '-')}.</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    boxVirada.style.display = 'none';
+  }
+
+  // =========================================================================
+  // SEÇÃO 1: SUGESTÕES DE VÍNCULO NO CAIXA (COM FATO + AÇÃO PRÁTICA)
+  // =========================================================================
+  document.getElementById('titleSugeridos').textContent = `Sugestões de Vínculo no Caixa (${sugeridos.length} ${sugeridos.length === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(totalSugVal)})`;
+  const listSug = document.getElementById('listSugeridos');
+  if (sugeridos.length === 0) {
+    listSug.innerHTML = `<div class="empty-msg">Nenhuma transação com candidatos pendentes (não conciliados) encontrada nos Caixas carregados.</div>`;
+  } else {
+    listSug.innerHTML = sugeridos.map((s, idx) => {
+      const it = s.item;
+      const cuponsLista = s.candidatos.map(c => `Cupom ${escapeHTML(c.cupom)} (${escapeHTML(c.dataCaixa)} às ${escapeHTML(c.hora || '-')})`).join(', ');
+      const parcelasTxt = it.parcelas > 1 ? ` (${it.parcelas} parcelas: ${it.valoresParcelas.map(v => formatBRL(v)).join(' + ')})` : '';
+      const top = s.candidatos[0];
+      const topHint = (s.hints && s.hints.get(top)) || { pistas: [], valorDiferente: false };
+      const candsHtml = s.candidatos.map(c => {
+        const relLabel = getRelativeDayLabel(it.dataMovimento, c.dataCaixa);
+        const isAdjacent = diffDays(it.dataMovimento, c.dataCaixa) === 1 || diffDays(it.dataMovimento, c.dataCaixa) === -1;
+        const h = (s.hints && s.hints.get(c)) || { pistas: [] };
+        return `
+          <div class="cand-row ${isAdjacent ? 'shift-match' : ''}">
+            <span><strong>Data Caixa:</strong> ${escapeHTML(relLabel)} [${escapeHTML(c.fileName)}]</span>
+            <span><strong>Cupom:</strong> ${escapeHTML(c.cupom)}</span>
+            <span><strong>Valor:</strong> ${formatBRL(c.valor)}</span>
+            <span><strong>Hora Caixa:</strong> ${escapeHTML(c.hora || '-')}</span>
+            <span><strong>NSU Caixa:</strong> ${escapeHTML(c.nsu || '-')}</span>
+            <span><strong>Auth Caixa:</strong> ${escapeHTML(c.auth || '-')}</span>
+            <span><strong>Modalidade:</strong> ${escapeHTML(c.administradora || '-')}${c.tipoCartao ? ' (' + escapeHTML(c.tipoCartao) + ')' : ''}</span>
+            ${h.pistas.length ? `<span><strong>Pistas:</strong> ${h.pistas.map(p => escapeHTML(p)).join(' • ')}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+      const fatoCandidatos = s.candidatos.length === 1
+        ? `existe 1 cupom livre compatível no Caixa: <strong>Cupom ${escapeHTML(top.cupom)}</strong> (${escapeHTML(top.dataCaixa)} às ${escapeHTML(top.hora || '-')}, ${formatBRL(top.valor)})`
+        : `existem ${s.candidatos.length} cupons livres compatíveis no Caixa: <strong>${cuponsLista}</strong>`;
+      const correcaoValor = topHint.valorDiferente ? `, o Valor para <strong>${formatBRL(topHint.valorAlvo)}</strong>` : '';
+      const correcaoParcelas = it.parcelas > 1 ? ` Confira também o número de parcelas (${it.parcelas}x na adquirente).` : '';
+
+      const missingHtml = s.missingDiaD ? `
+        <div class="shift-hint">
+          <strong>Atenção — Caixa do Dia D não carregado:</strong> Nenhuma planilha de Caixa de <strong>${escapeHTML(it.dataMovimento)}</strong> foi carregada. Os cupons sugeridos abaixo são de outros dias e podem ser apenas coincidência de valor. Suba o Caixa de <strong>${escapeHTML(it.dataMovimento)}</strong> e analise novamente.
+        </div>
+      ` : (s.missingDates.length > 0 && caixaFilesStore.length < 3) ? `
+        <div class="shift-hint">
+          <strong>Dica de Virada de Turno (D-1 / D+1):</strong> Você pode adicionar até 3 arquivos de Caixa na caixa de upload acima (ex: <strong>${escapeHTML(s.missingDates.join(' ou '))}</strong>) para conferir se o frentista passou o cartão antes ou depois da meia-noite.
+        </div>
+      ` : '';
+
+      return `
+        <div class="item-card" id="sug-${idx}">
+          <div class="item-top">
+            <div>
+              <span class="tag tag-amber">SUGESTÃO • CANDIDATO LIVRE NO CAIXA</span>
+              <span class="item-headline">— ${formatBRL(it.valor)}${it.parcelas > 1 ? ' (' + it.parcelas + 'x)' : ''} às ${escapeHTML(it.hora)} (NSU ${escapeHTML(it.nsu || 'S/N')})</span>
+              <span class="badge-pill badge-report">✓ No Relatório Superiores</span>
+            </div>
+            <div class="item-actions">
+              <label class="check-label check-report" title="Marque se você conferiu e nenhum cupom sugerido corresponde a esta venda">
+                <input type="checkbox" onchange="toggleSugestaoRelatorio(${idx}, this.checked)">
+                Nenhum cupom serve → Relatório
+              </label>
+              <label class="check-label">
+                <input type="checkbox" onchange="document.getElementById('sug-${idx}').classList.toggle('resolved', this.checked)">
+                Resolvido
+              </label>
+            </div>
+          </div>
+          <div class="meta-strip">
+            <span><strong>Adquirente:</strong> ${escapeHTML(it.adquirente)}</span>
+            <span><strong>Bandeira:</strong> ${escapeHTML(it.bandeira)}</span>
+            <span><strong>NSU:</strong> ${escapeHTML(it.nsu || '-')}</span>
+            <span><strong>Auth:</strong> ${escapeHTML(it.auth || '-')}</span>
+            <span><strong>Data Conciliadora:</strong> ${escapeHTML(it.dataMovimento || '-')}</span>
+            <span><strong>Hora:</strong> ${escapeHTML(it.hora)}</span>
+            <span><strong>Valor Real:</strong> ${formatBRL(it.valor)}${escapeHTML(parcelasTxt)}</span>
+          </div>
+          <div class="explanation-grid">
+            <div class="fact-box">
+              <strong class="box-title">FATO (O que aconteceu):</strong>
+              <div>A venda ${escapeHTML(paymentGroupLabel(getPaymentGroup(it.bandeira)))} de <strong>${formatBRL(it.valor)}</strong>${escapeHTML(parcelasTxt)} às <strong>${escapeHTML(it.hora)}</strong> (NSU <strong>${escapeHTML(it.nsu || '-')}</strong> / Auth <strong>${escapeHTML(it.auth || '-')}</strong>) não bateu direto no Caixa, mas ${fatoCandidatos}.${topHint.pistas.length ? ' Pista principal: ' + escapeHTML(topHint.pistas[0]) + '.' : ''}</div>
+            </div>
+            <div class="action-box amber-theme">
+              <strong class="box-title">AÇÃO (O que você deve fazer):</strong>
+              <div class="action-text">Confirme se o <strong>Cupom ${escapeHTML(top.cupom)}</strong> é o mesmo atendimento (bandeira, valor e horário). Se for, no WebPostos: 1) abra o Caixa de <strong>${escapeHTML(top.dataCaixa || '-')}</strong> e localize o cupom; 2) desconsolide o caixa; 3) corrija o NSU para <strong>${escapeHTML(it.nsu || '-')}</strong>, a Autorização para <strong>${escapeHTML(it.auth || '-')}</strong>${correcaoValor}; 4) consolide o caixa novamente; 5) volte em Conciliação de Vendas e concilie.${correcaoParcelas}</div>
+            </div>
+          </div>
+          <div class="candidates-box">
+            <div class="candidates-title">Cupons ainda não conciliados e compatíveis (mesma forma de pagamento) localizados nos Caixas — mais provável primeiro:</div>
+            ${candsHtml}
+          </div>
+          ${missingHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // =========================================================================
+  // SEÇÃO 2: RELATÓRIO PARA SUPERIORES (COM FATO + AÇÃO PRÁTICA)
+  // =========================================================================
+  document.getElementById('titleSuperiores').textContent = `Relatório EDI para Superiores (${superiores.length} ${superiores.length === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(totalSupVal)})`;
+  const listSup = document.getElementById('listSuperiores');
+  if (superiores.length === 0) {
+    listSup.innerHTML = `<div class="empty-msg">Nenhuma venda pendente sem cupom no caixa.</div>`;
+  } else {
+    listSup.innerHTML = superiores.map((entry, idx) => {
+      const it = entry.item;
+      const cp = entry.cupomParcelado;
+      const parcTxt = it.parcelas > 1 ? `${it.parcelas}x (${it.valoresParcelas.map(v => formatBRL(v)).join(' + ')})` : '';
+
+      const missingSupHtml = cp ? '' : entry.missingDiaD ? `
+        <div class="shift-hint">
+          <strong>Atenção — Caixa do Dia D não carregado:</strong> Nenhuma planilha de Caixa de <strong>${escapeHTML(it.dataMovimento)}</strong> foi carregada, então o cupom desta venda pode existir e não ter sido encontrado. Antes de enviar aos superiores, suba o Caixa de <strong>${escapeHTML(it.dataMovimento)}</strong> e analise novamente.
+        </div>
+      ` : (entry.missingDates.length > 0 && caixaFilesStore.length < 3) ? `
+        <div class="shift-hint">
+          <strong>Conferir Virada de Dia (D-1 / D+1):</strong> Antes de enviar aos superiores, você ainda pode subir o arquivo do Caixa de <strong>${escapeHTML(entry.missingDates.join(' ou '))}</strong> (até 3 planilhas) para checar se o lançamento caiu no turno anterior ou seguinte.
+        </div>
+      ` : '';
+
+      return `
+        <div class="item-card" id="sup-${idx}">
+          <div class="item-top">
+            <div>
+              <span class="tag tag-purple">SUPERIORES • ${cp ? 'PARCELAMENTO DIFERENTE NO CAIXA' : (getPaymentGroup(it.bandeira) === 'PIX' ? 'PIX' : 'CARTÃO') + ' SEM CUPOM NO CAIXA'}</span>
+              <span class="item-headline">— ${formatBRL(it.valor)}${it.parcelas > 1 ? ' (' + it.parcelas + 'x)' : ''} às ${escapeHTML(it.hora)} (NSU ${escapeHTML(it.nsu || 'S/N')})</span>
+            </div>
+            <div class="item-actions">
+              <span class="badge-pill">✓ No Relatório Superiores</span>
+              <label class="check-label">
+                <input type="checkbox" onchange="document.getElementById('sup-${idx}').classList.toggle('resolved', this.checked)">
+                Resolvido
+              </label>
+            </div>
+          </div>
+          <div class="meta-strip">
+            <span><strong>Cupom:</strong> ${cp ? escapeHTML(cp.cupom) + ' (Caixa de ' + escapeHTML(cp.dataCaixa) + ')' : 'NÃO LOCALIZADO NO CAIXA'}</span>
+            <span><strong>NSU:</strong> ${escapeHTML(it.nsu || '-')}</span>
+            <span><strong>Auth:</strong> ${escapeHTML(it.auth || '-')}</span>
+            <span><strong>Bandeira:</strong> ${escapeHTML(it.bandeira)} (${escapeHTML(it.adquirente)})</span>
+            <span><strong>Data/Hora:</strong> ${escapeHTML(it.dataMovimento || '-')} às ${escapeHTML(it.hora)}</span>
+            <span><strong>Valor:</strong> ${formatBRL(it.valor)}</span>
+          </div>
+          <div class="explanation-grid">
+            <div class="fact-box">
+              <strong class="box-title">FATO (O que aconteceu):</strong>
+              <div>${cp
+                ? `Venda <strong>${escapeHTML(paymentGroupLabel(getPaymentGroup(it.bandeira)))} parcelada em ${escapeHTML(parcTxt)}</strong> aprovada na <strong>${escapeHTML(it.adquirente)}</strong> em <strong>${escapeHTML(it.dataMovimento || '-')} às ${escapeHTML(it.hora)}</strong> (NSU <strong>${escapeHTML(it.nsu || '-')}</strong> / Auth <strong>${escapeHTML(it.auth || '-')}</strong>). No WebPostos, o <strong>Cupom ${escapeHTML(cp.cupom)}</strong> (Caixa de ${escapeHTML(cp.dataCaixa)}) tem o mesmo valor total, <strong>${formatBRL(cp.valor)}</strong>, mas foi lançado <strong>à vista</strong> como <strong>${escapeHTML(cp.administradora || '-')}</strong>, com NSU <strong>${escapeHTML(cp.nsu || '-')}</strong> / Auth <strong>${escapeHTML(cp.auth || '-')}</strong>.`
+                : `Transação aprovada na <strong>${escapeHTML(it.adquirente)}</strong> em <strong>${escapeHTML(it.dataMovimento || 'data do movimento')} às ${escapeHTML(it.hora)}</strong> no valor de <strong>${formatBRL(it.valor)}</strong>, sem nenhum cupom correspondente nos Caixas carregados.`}</div>
+            </div>
+            <div class="action-box purple-theme">
+              <strong class="box-title">AÇÃO (O que você deve fazer):</strong>
+              <div class="action-text">${cp
+                ? `A alteração de parcelas é bloqueada para o operador. Baixe o Relatório Executivo neste bloco e envie aos superiores para que alterem o <strong>Cupom ${escapeHTML(cp.cupom)}</strong> para <strong>${escapeHTML(it.bandeira)} em ${it.parcelas} parcelas</strong>, com NSU <strong>${escapeHTML(it.nsu || '-')}</strong> e Autorização <strong>${escapeHTML(it.auth || '-')}</strong>, e depois conciliem.`
+                : `Baixe o Relatório Executivo (PDF, Word ou Excel) neste bloco e envie esta ocorrência para que verifiquem se o cupom de <strong>${formatBRL(it.valor)}</strong> (por volta das <strong>${escapeHTML(it.hora)}</strong>) foi fechado errado como Dinheiro e façam a alteração retroativa no sistema.`}</div>
+            </div>
+          </div>
+          ${missingSupHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // =========================================================================
+  // SEÇÃO 3: LANÇAMENTOS NÃO CONFERIDOS NO CAIXA (COM FATO + AÇÃO PRÁTICA)
+  // =========================================================================
+  const diaCx = caixaPendentesInfo.diaAuditado || '';
+  document.getElementById('titleCaixaPendente').textContent = `Lançamentos Não Conferidos no Caixa${diaCx ? ' — Dia ' + diaCx : ''} (${caixaPendentes.length} ${caixaPendentes.length === 1 ? 'ocorrência' : 'ocorrências'})`;
+  const ocultosNotas = [];
+  if (caixaPendentesInfo.ocultosOutroDia > 0) ocultosNotas.push(`${caixaPendentesInfo.ocultosOutroDia} de D-1/D+1`);
+  if (caixaPendentesInfo.ocultosOutraAdm > 0) ocultosNotas.push(`${caixaPendentesInfo.ocultosOutraAdm} de PREMMIA/ALELO (conciliados em outro relatório)`);
+  document.getElementById('descCaixaPendente').textContent =
+    `Registros ainda não conciliados marcados como "Conferido = Falso" ou "Conciliado = Falso" no Caixa ${diaCx ? 'de ' + diaCx + ' (dia auditado)' : 'dos arquivos carregados'}.` +
+    (ocultosNotas.length ? ` Ocultados: ${ocultosNotas.join(' e ')}.` : '');
+  const listCaixa = document.getElementById('listCaixaPendente');
+  if (caixaPendentes.length === 0) {
+    listCaixa.innerHTML = `<div class="empty-msg">Nenhum lançamento pendente de conferência no Caixa${diaCx ? ' de ' + escapeHTML(diaCx) : ''}.</div>`;
+  } else {
+    listCaixa.innerHTML = caixaPendentes.map((c, idx) => `
+      <div class="item-card" id="cx-${idx}">
+        <div class="item-top">
+          <div>
+            <span class="tag tag-green">CAIXA (${escapeHTML(c.dataCaixa || 'S/D')}) • CONFERÊNCIA PENDENTE</span>
+            <span class="item-headline">— Cupom ${escapeHTML(c.cupom)} • ${formatBRL(c.valor)} às ${escapeHTML(c.hora || '-')}</span>
+            <span class="badge-pill badge-report">✓ No Relatório Superiores</span>
+          </div>
+          <div class="item-actions">
+            <label class="check-label check-report" title="Marque para incluir este lançamento no Relatório Executivo">
+              <input type="checkbox" onchange="toggleCaixaRelatorio(${idx}, this.checked)">
+              Enviar ao Relatório
+            </label>
+            <label class="check-label">
+              <input type="checkbox" onchange="document.getElementById('cx-${idx}').classList.toggle('resolved', this.checked)">
+              Revisado
+            </label>
+          </div>
+        </div>
+        <div class="meta-strip">
+          <span><strong>Data Caixa:</strong> ${escapeHTML(c.dataCaixa || '-')} (${escapeHTML(c.fileName)})</span>
+          <span><strong>Administradora:</strong> ${escapeHTML(c.administradora || '-')}</span>
+          <span><strong>Bandeira:</strong> ${escapeHTML(c.bandeira || '-')}</span>
+          <span><strong>NSU:</strong> ${escapeHTML(c.nsu || '-')}</span>
+          <span><strong>Auth:</strong> ${escapeHTML(c.auth || '-')}</span>
+          <span><strong>Conferido:</strong> ${escapeHTML(c.conferido || '-')}</span>
+          <span><strong>Conciliado:</strong> ${escapeHTML(c.conciliado || '-')}</span>
+        </div>
+        <div class="explanation-grid">
+          <div class="fact-box">
+            <strong class="box-title">FATO (O que aconteceu):</strong>
+            <div>O <strong>Cupom ${escapeHTML(c.cupom)}</strong> (${formatBRL(c.valor)} às ${escapeHTML(c.hora || '-')}) está lançado no Caixa de <strong>${escapeHTML(c.dataCaixa || '-')}</strong> como cartão, mas não foi localizado na conciliadora e segue marcado como <strong>Não Conferido / Não Conciliado</strong>.</div>
+          </div>
+          <div class="action-box green-theme">
+            <strong class="box-title">AÇÃO (O que você deve fazer):</strong>
+            <div class="action-text">Verifique o comprovante físico (via do estabelecimento) ou se o valor caiu em outra adquirente/data. Se foi lançado em duplicidade ou forma errada no PDV, solicite o estorno/ajuste do cupom no Caixa de <strong>${escapeHTML(c.dataCaixa || '-')}</strong>. Se precisar dos superiores, marque <strong>Enviar ao Relatório</strong>.</div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// =========================================================================
+// GERENCIAMENTO DOS ARQUIVOS (ATÉ 3 CAIXAS)
+// =========================================================================
+function updateReadyState() {
+  const ready = conciliadoraRows.length > 0 && caixaFilesStore.length > 0;
+  document.getElementById('btnAnalisar').disabled = !ready;
+}
+
+function renderCaixaChips() {
+  const listEl = document.getElementById('caixaFilesList');
+  const card = document.getElementById('dropCaixa');
+  const status = document.getElementById('statusCaixa');
+
+  if (caixaFilesStore.length === 0) {
+    card.classList.remove('loaded');
+    status.textContent = 'Clique ou arraste até 3 planilhas do Caixa';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  card.classList.add('loaded');
+  status.textContent = `✓ ${caixaFilesStore.length} de 3 arquivo(s) de Caixa carregado(s) ${caixaFilesStore.length < 3 ? '(clique para adicionar mais)' : '(limite máximo atingido)'}`;
+
+  listEl.innerHTML = caixaFilesStore.map((f, idx) => `
+    <div class="caixa-file-chip" onclick="event.stopPropagation()">
+      <div class="cf-info">
+        <span class="date-badge">${escapeHTML(f.detectedDate)}</span>
+        <strong>${escapeHTML(f.fileName)}</strong>
+        <span style="color:#64748b;">(${f.rows.length} lanç.)</span>
+      </div>
+      <button type="button" class="btn-remove-chip" onclick="removeCaixaFile(${idx})">Remover</button>
+    </div>
+  `).join('');
+}
+
+window.removeCaixaFile = function(idx) {
+  caixaFilesStore.splice(idx, 1);
+  renderCaixaChips();
+  updateReadyState();
+  if (conciliadoraRows.length > 0 && caixaFilesStore.length > 0 && document.getElementById('resultsArea').style.display === 'block') {
+    runReconciliation();
+  }
+};
+
+async function handleConciliadoraUpload(file) {
+  if (!file) return;
+  const status = document.getElementById('statusConciliadora');
+  const card = document.getElementById('dropConciliadora');
+  status.textContent = 'Carregando arquivo...';
+  try {
+    conciliadoraFileDate = extractDateFromFileName(file.name);
+    conciliadoraRows = await parseConciliadoraFile(file);
+    card.classList.add('loaded');
+    const ignoradas = conciliadoraRows.ignoradasJaConciliadas || 0;
+    status.textContent = `✓ ${file.name} (${conciliadoraRows.length} pendente(s) para analisar` +
+      (ignoradas > 0 ? ` • ${ignoradas} já conciliada(s) ignorada(s))` : ')');
+    updateReadyState();
+  } catch (err) {
+    console.error(err);
+    status.textContent = 'Erro ao ler o arquivo da Conciliadora.';
+  }
+}
+
+function getCaixaSignature(rows) {
+  if (!rows || rows.length === 0) return '';
+  return rows
+    .map(r => `${r.cupom}|${normalizeCode(r.nsu)}|${normalizeCode(r.auth)}|${r.valor}|${r.hora}`)
+    .sort()
+    .join('\n');
+}
+
+async function handleCaixaMultipleUpload(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  const files = Array.from(fileList);
+
+  for (const file of files) {
+    if (caixaFilesStore.length >= 3) {
+      showToast('Limite máximo de 3 arquivos de Caixa atingido.');
+      break;
+    }
+    if (caixaFilesStore.some(f => f.fileName === file.name)) {
+      showToast(`O arquivo "${file.name}" já foi adicionado.`);
+      continue;
+    }
+    try {
+      const parsed = await parseCaixaFileWithDate(file);
+      // Bloqueia planilha de Caixa com o mesmo conteúdo de outra já carregada (ex.: exportou o dia errado).
+      parsed.signature = getCaixaSignature(parsed.rows);
+      const duplicado = caixaFilesStore.find(f => f.signature && f.signature === parsed.signature);
+      if (duplicado) {
+        showToast(`"${file.name}" tem o mesmo conteúdo de "${duplicado.fileName}". Verifique se exportou o Caixa do dia certo.`);
+        continue;
+      }
+      caixaFilesStore.push(parsed);
+    } catch (err) {
+      console.error(err);
+      showToast(`Erro ao ler ${file.name}`);
+    }
+  }
+
+  caixaFilesStore.sort((a, b) => {
+    const da = parseDateBR(a.detectedDate);
+    const db = parseDateBR(b.detectedDate);
+    if (!da || !db) return 0;
+    return da.getTime() - db.getTime();
+  });
+
+  renderCaixaChips();
+  updateReadyState();
+}
+
+document.getElementById('inputConciliadora').addEventListener('change', e => handleConciliadoraUpload(e.target.files[0]));
+
+const dropCaixaEl = document.getElementById('dropCaixa');
+const inputCaixaEl = document.getElementById('inputCaixa');
+
+dropCaixaEl.addEventListener('click', () => {
+  if (caixaFilesStore.length >= 3) {
+    showToast('Você já carregou 3 arquivos de Caixa. Remova um para trocar.');
+    return;
+  }
+  inputCaixaEl.value = '';
+  inputCaixaEl.click();
+});
+
+inputCaixaEl.addEventListener('change', e => handleCaixaMultipleUpload(e.target.files));
+
+['dropConciliadora', 'dropCaixa'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dragover'); });
+  el.addEventListener('dragleave', () => el.classList.remove('dragover'));
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('dragover');
+    if (id === 'dropConciliadora') {
+      handleConciliadoraUpload(e.dataTransfer.files[0]);
+    } else {
+      handleCaixaMultipleUpload(e.dataTransfer.files);
+    }
+  });
+});
+
+document.getElementById('btnAnalisar').addEventListener('click', runReconciliation);
+
+document.getElementById('btnLimpar').addEventListener('click', () => {
+  conciliadoraRows = [];
+  conciliadoraFileDate = '';
+  caixaFilesStore = [];
+  document.getElementById('inputConciliadora').value = '';
+  document.getElementById('inputCaixa').value = '';
+  document.getElementById('dropConciliadora').classList.remove('loaded');
+  document.getElementById('statusConciliadora').textContent = 'Nenhum arquivo selecionado';
+  renderCaixaChips();
+  document.getElementById('btnAnalisar').disabled = true;
+  document.getElementById('resultsArea').style.display = 'none';
+});
+
+// =========================================================================
+// RELATÓRIO EXECUTIVO DE CONCILIAÇÃO DE VENDAS (PDF / DOCX / XLSX)
+// Padrão de layout do relatório de Cartões & PIX, adaptado:
+//   Fonte A = Adquirente (relatório da Conciliadora)  •  Fonte B = WebPostos (Caixa)
+//   Diferença = Adquirente − WebPostos
+// Sem bibliotecas extras: PDF e DOCX são gerados pelo próprio app; XLSX via SheetJS.
+// =========================================================================
+const FONTE_A = 'Adquirente';
+const FONTE_B = 'WebPostos';
+const REPORT_TITLE = 'RELATÓRIO EXECUTIVO DE CONCILIAÇÃO DE VENDAS';
+const COR = {
+  titulo: '0B57D0', subtitulo: '475569', texto: '1E293B', borda: 'CBD5E1', zebra: 'F8FAFC', rodape: '94A3B8',
+  vermelho: '991B1B', verde: '065F46',
+  resumoHeadFill: 'DBEAFE', resumoHeadText: '1E3A8A',
+  divHeadFill: 'FEE2E2', concHeadFill: 'D1FAE5',
+  boxCinza: 'F1F5F9', boxVermelho: 'FEF2F2', boxVerde: 'ECFDF5'
+};
+
+function ddmm(dateStr) {
+  const d = parseDateBR(dateStr);
+  if (!d) return dateStr || '-';
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function dateSortKey(dateStr) {
+  const d = parseDateBR(dateStr);
+  return d ? d.getTime() : 0;
+}
+
+function round2(v) {
+  return Math.round((v || 0) * 100) / 100;
+}
+
+// Moeda pt-BR sem espaço não-separável (compatível com PDF/DOCX/XLSX)
+function brl(v) {
+  return formatBRL(round2(v)).replace(/ /g, ' ');
+}
+
+function codigosTxt(it) {
+  const partes = [];
+  if (it.nsu) partes.push(`NSU ${it.nsu}`);
+  if (it.auth) partes.push(`Auth ${it.auth}`);
+  return partes.join(' / ');
+}
+
+// Monta os 3 grupos usados por todo o relatório:
+//   Divergências (pendências em aberto) → Resumo + Seção 2
+//   Conciliados (exatos + dentro da tolerância) → Seção 3 (escopo Completo)
+function buildReportModel({ viradaMatches, conciliadosMesmoDia, sugeridos, superiores, caixaPendentes, diaAuditado }) {
+  const divergencias = [];
+  const conciliados = [];
+
+  // Somente os casos que precisam dos superiores entram no relatório.
+  // Viradas de dia e sugestões de cupom (bloco 1) são resolvidas pelo operador e ficam de fora,
+  // exceto as Sugestões em que o operador marcou "Nenhum cupom serve → Relatório".
+  sugeridos.forEach((s, idx) => {
+    if (!sugestoesParaRelatorio.has(idx)) return;
+    const it = s.item;
+    const forma = paymentGroupLabel(getPaymentGroup(it.bandeira));
+    const parc = it.parcelas > 1 ? ` — ${it.parcelas} parcelas: ${it.valoresParcelas.map(brl).join(' + ')}` : '';
+    const descartados = s.candidatos.map(c => `${c.cupom} (${brl(c.valor)})`).join(', ');
+    divergencias.push({
+      dataRef: it.dataMovimento, bandeira: it.bandeira,
+      desc: `${it.bandeira} (${codigosTxt(it)})${parc}`,
+      a: it.valor, b: 0, qtdA: 1, qtdB: 0,
+      motivo: `Venda ${forma} de ${ddmm(it.dataMovimento)} às ${it.hora} aprovada na ${it.adquirente} sem cupom correspondente no WebPostos. Cupom(ns) sugerido(s) conferido(s) e descartado(s) pelo operador: ${descartados}`
+    });
+  });
+  // Venda na adquirente sem cupom no WebPostos
+  for (const e of superiores) {
+    const it = e.item;
+    const forma = paymentGroupLabel(getPaymentGroup(it.bandeira));
+    const parc = it.parcelas > 1 ? ` — ${it.parcelas} parcelas` : '';
+    const cp = e.cupomParcelado;
+    if (cp) {
+      divergencias.push({
+        dataRef: it.dataMovimento, bandeira: it.bandeira,
+        desc: `${it.bandeira} (${codigosTxt(it)}) — ${it.parcelas} parcelas: ${it.valoresParcelas.map(brl).join(' + ')} • Cupom ${cp.cupom}`,
+        a: it.valor, b: cp.valor, qtdA: 1, qtdB: 1,
+        motivo: `Venda ${forma} de ${ddmm(it.dataMovimento)} às ${it.hora} parcelada em ${it.parcelas}x na ${it.adquirente}. No WebPostos o Cupom ${cp.cupom} (Caixa de ${ddmm(cp.dataCaixa)}) está à vista como ${cp.administradora || '-'}, ${brl(cp.valor)}, NSU ${cp.nsu || '-'} / Auth ${cp.auth || '-'}. Alterar para ${it.parcelas} parcelas com NSU ${it.nsu || '-'} / Auth ${it.auth || '-'} (alteração bloqueada para o operador)`
+      });
+      continue;
+    }
+    divergencias.push({
+      dataRef: it.dataMovimento, bandeira: it.bandeira,
+      desc: `${it.bandeira} (${codigosTxt(it)})${parc}`,
+      a: it.valor, b: 0, qtdA: 1, qtdB: 0,
+      motivo: `Venda ${forma} de ${ddmm(it.dataMovimento)} às ${it.hora} aprovada na ${it.adquirente} sem cupom correspondente no WebPostos${e.missingDiaD ? ' (Caixa do dia não carregado)' : ''}`
+    });
+  }
+
+  // Cupom no WebPostos sem venda na adquirente — só os que o operador marcou "Enviar ao Relatório"
+  caixaPendentes.forEach((c, idx) => {
+    if (!caixaParaRelatorio.has(idx)) return;
+    divergencias.push({
+      dataRef: c.dataCaixa, bandeira: c.administradora || 'Não identificada',
+      desc: `${c.administradora || 'Não identificada'} (Cupom ${c.cupom})`,
+      a: 0, b: c.valor, qtdA: 0, qtdB: 1,
+      motivo: `Cupom lançado no WebPostos às ${c.hora || '-'} sem venda correspondente na adquirente (Conferido: ${c.conferido || '-'} / Conciliado: ${c.conciliado || '-'})`
+    });
+  });
+
+  // Conciliados pelo app no mesmo dia (NSU/Autorização + valor)
+  for (const m of conciliadosMesmoDia) {
+    const it = m.item;
+    const cx = m.caixaRow;
+    const diff = round2(it.valor - cx.valor);
+    conciliados.push({
+      dataRef: it.dataMovimento, bandeira: it.bandeira,
+      desc: `${it.bandeira} (${codigosTxt(it)} • Cupom ${cx.cupom})`,
+      a: it.valor, b: cx.valor, qtdA: 1, qtdB: 1,
+      motivo: diff === 0 ? '100% exato' : `Dentro da tolerância (${brl(Math.abs(diff))})`
+    });
+  }
+
+  // Já conciliados no sistema (linhas Conciliado = VERDADEIRO do relatório da Conciliadora)
+  for (const r of (conciliadoraRows.jaConciliadas || [])) {
+    const b = r.valorSistema ?? r.valor;
+    const diff = round2(r.valor - b);
+    conciliados.push({
+      dataRef: r.dataMovimento, bandeira: r.bandeira,
+      desc: `${r.bandeira} (${codigosTxt(r)})`,
+      a: r.valor, b, qtdA: 1, qtdB: 1,
+      motivo: diff === 0 ? '100% exato' : `Dentro da tolerância (${brl(Math.abs(diff))})`
+    });
+  }
+
+  for (const l of [...divergencias, ...conciliados]) {
+    l.a = round2(l.a);
+    l.b = round2(l.b);
+    l.diff = round2(l.a - l.b);
+    l.data = ddmm(l.dataRef);
+  }
+
+  divergencias.sort((x, y) => (dateSortKey(x.dataRef) - dateSortKey(y.dataRef)) || x.bandeira.localeCompare(y.bandeira, 'pt-BR'));
+  conciliados.sort((x, y) => (x.a - y.a) || (dateSortKey(x.dataRef) - dateSortKey(y.dataRef)));
+
+  return { diaAuditado: diaAuditado || getDiaAuditado(), divergencias, conciliados, ...buildResumoETotais(divergencias) };
+}
+
+// Resumo por Bandeira e totais em aberto (somente divergências) — usado no diário e no consolidado
+function buildResumoETotais(divergencias) {
+  const resumoMap = new Map();
+  for (const l of divergencias) {
+    if (!resumoMap.has(l.bandeira)) resumoMap.set(l.bandeira, { bandeira: l.bandeira, a: 0, b: 0, qtdA: 0, qtdB: 0 });
+    const r = resumoMap.get(l.bandeira);
+    r.a = round2(r.a + l.a); r.b = round2(r.b + l.b); r.qtdA += l.qtdA; r.qtdB += l.qtdB;
+  }
+  const resumo = [...resumoMap.values()].map(r => ({ ...r, saldo: round2(r.a - r.b) }))
+    .sort((x, y) => (y.a + y.b) - (x.a + x.b));
+  const totalA = round2(divergencias.reduce((acc, l) => acc + l.a, 0));
+  const totalB = round2(divergencias.reduce((acc, l) => acc + l.b, 0));
+  return { resumo, totalA, totalB };
+}
+
+function getExportContext() {
+  const posto = document.getElementById('selPosto').value || '1';
+  const escopo = document.getElementById('selEscopo').value || 'divergencias_diretoria';
+  const m = reportModel;
+  const now = new Date();
+  const geradoEm = formatDateBR(now);
+  const dia = m.diaAuditado || geradoEm;
+  return {
+    m, escopo, completo: escopo === 'completo', geradoEm,
+    unidade: `Posto ${posto}`,
+    periodo: dia,
+    subtitulo: `Unidade: Posto ${posto}   |   Período: ${dia}   |   Gerado em: ${geradoEm}`,
+    fileBase: `relatorio_conciliacao_vendas_posto_${posto}`,
+    fileSuffix: dia.replace(/\//g, '-')
+  };
+}
+
+function ensureReportReady() {
+  if (!reportModel) {
+    showToast('Clique em "Analisar Conciliação" antes de exportar.');
+    return false;
+  }
+  return true;
+}
+
+function downloadBytes(bytes, mime, fileName) {
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// Linhas das tabelas (mesmos números nos 3 formatos)
+function resumoRowsOrEmpty(m) {
+  if (m.resumo.length === 0) return [{ empty: true, bandeira: 'Nenhuma pendência em aberto', a: 0, b: 0, qtdA: 0, qtdB: 0, saldo: 0 }];
+  return m.resumo;
+}
+
+// ---------- PDF: gerador próprio (Helvetica, A4 paisagem, WinAnsiEncoding) ----------
+const HELV_W = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const WIN_ANSI_EXTRA = { '€': 0x80, '…': 0x85, '•': 0x95, '×': 0xD7 };
+
+function pdfSanitize(str) {
+  return String(str ?? '')
+    .replace(/ /g, ' ')
+    .replace(/≈/g, '~').replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/⚠/g, '!');
+}
+
+function pdfTextWidth(str, size, bold) {
+  let w = 0;
+  for (const ch of pdfSanitize(str)) {
+    const base = ch.normalize('NFD')[0];
+    const code = base.charCodeAt(0);
+    w += (code >= 32 && code <= 126) ? HELV_W[code - 32] : 556;
+  }
+  return w * size / 1000 * (bold ? 1.06 : 1);
+}
+
+function pdfEscapeText(str) {
+  let out = '';
+  for (const ch of pdfSanitize(str)) {
+    let code = ch.charCodeAt(0);
+    if (WIN_ANSI_EXTRA[ch] !== undefined) code = WIN_ANSI_EXTRA[ch];
+    else if (code > 255) code = 63;
+    if (code === 40 || code === 41 || code === 92) out += '\\' + String.fromCharCode(code);
+    else if (code < 32 || code > 126) out += '\\' + code.toString(8).padStart(3, '0');
+    else out += String.fromCharCode(code);
+  }
+  return out;
+}
+
+function pdfWrapText(str, maxW, size, bold) {
+  const words = pdfSanitize(str).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  const pushWord = (w) => {
+    // Quebra palavras maiores que a célula (ex.: códigos PIX)
+    while (pdfTextWidth(w, size, bold) > maxW && w.length > 1) {
+      let k = w.length - 1;
+      while (k > 1 && pdfTextWidth(w.slice(0, k), size, bold) > maxW) k--;
+      if (cur) { lines.push(cur); cur = ''; }
+      lines.push(w.slice(0, k));
+      w = w.slice(k);
+    }
+    return w;
+  };
+  for (let w of words) {
+    const test = cur ? `${cur} ${w}` : w;
+    if (pdfTextWidth(test, size, bold) <= maxW) { cur = test; continue; }
+    if (cur) { lines.push(cur); cur = ''; }
+    w = pushWord(w);
+    cur = w;
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex, 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(v => v.toFixed(3)).join(' ');
+}
+
+function buildReportPDF(ctx) {
+  const W = 841.89, H = 595.28, M = 32, CW = W - 2 * M;
+  const FOOT = 22;
+  const pages = [];
+  let cur = '';
+  let y = M; // distância a partir do topo
+  const newPage = () => { if (cur) pages.push(cur); cur = ''; y = M; };
+  const fits = (h) => y + h <= H - M - FOOT;
+  const text = (x, yTop, str, size, bold, color) => {
+    cur += `BT ${hexToRgb(color || COR.texto)} rg /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${(H - yTop).toFixed(2)} Td (${pdfEscapeText(str)}) Tj ET\n`;
+  };
+  const rect = (x, yTop, w, h, fill, stroke) => {
+    const py = (H - yTop - h).toFixed(2);
+    if (fill) cur += `${hexToRgb(fill)} rg ${x.toFixed(2)} ${py} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`;
+    if (stroke) cur += `${hexToRgb(stroke)} RG 0.5 w ${x.toFixed(2)} ${py} ${w.toFixed(2)} ${h.toFixed(2)} re S\n`;
+  };
+
+  // Tabela genérica com quebra de texto, zebra, bordas e cabeçalho repetido
+  const table = (colPct, header, rows, opts = {}) => {
+    const fs = opts.fontSize || 7.5;
+    const lh = fs * 1.3, padX = 4, padY = 4;
+    const widths = colPct.map(p => p / 100 * CW);
+    const layoutRow = (cells, boldDefault) => {
+      const lines = cells.map((c, i) => pdfWrapText(c.text, widths[i] - 2 * padX, c.size || fs, c.bold ?? boldDefault));
+      const h = Math.max(...lines.map(l => l.length)) * lh + 2 * padY;
+      return { lines, h };
+    };
+    const drawRow = (cells, layout, fill, boldDefault) => {
+      let x = M;
+      cells.forEach((c, i) => {
+        rect(x, y, widths[i], layout.h, c.fill || fill, COR.borda);
+        const size = c.size || fs;
+        const bold = c.bold ?? boldDefault;
+        layout.lines[i].forEach((ln, k) => {
+          const ty = y + padY + (k + 1) * lh - (lh - size) / 2 - 1.2;
+          const tx = c.align === 'right' ? x + widths[i] - padX - pdfTextWidth(ln, size, bold) : x + padX;
+          text(tx, ty, ln, size, bold, c.color);
+        });
+        x += widths[i];
+      });
+      y += layout.h;
+    };
+    const drawHeader = () => {
+      if (!header) return;
+      const l = layoutRow(header.cells, true);
+      if (!fits(l.h + 14)) newPage();
+      drawRow(header.cells, l, header.fill, true);
+    };
+    drawHeader();
+    rows.forEach((cells, idx) => {
+      const l = layoutRow(cells, false);
+      if (!fits(l.h)) { newPage(); drawHeader(); }
+      drawRow(cells, l, opts.zebra === false ? null : (idx % 2 === 1 ? COR.zebra : 'FFFFFF'), false);
+    });
+  };
+
+  const sectionTitle = (str, color) => {
+    if (!fits(60)) newPage();
+    y += 16;
+    text(M, y + 11.5, str, 11.5, true, color);
+    y += 11.5 + 7;
+  };
+
+  // 4.1 Cabeçalho
+  text(M, y + 15, REPORT_TITLE, 15, true, COR.titulo);
+  y += 15 + 8;
+  text(M, y + 9.5, ctx.subtitulo, 9.5, false, COR.subtitulo);
+  y += 9.5 + 12;
+
+  // 4.2 Caixa de indicadores
+  const m = ctx.m;
+  const nPend = m.divergencias.length;
+  table([34, 33, 33], null, [
+    [{ text: `Pendências Mapeadas: ${nPend} ocorrência(s) em aberto`, bold: true, fill: COR.boxVermelho, color: COR.vermelho, size: 10 },
+     { text: `Vendas em Aberto na ${FONTE_A}: ${brl(m.totalA)}`, bold: true, fill: 'FFFFFF', size: 10 },
+     { text: `Cupons em Aberto no ${FONTE_B}: ${brl(m.totalB)}`, bold: true, fill: 'FFFFFF', size: 10 }]
+  ], { zebra: false, fontSize: 10 });
+
+  // 4.3 Seção 1 — Resumo
+  sectionTitle('1. RESUMO EXECUTIVO POR BANDEIRA', COR.titulo);
+  table([34, 22, 22, 22],
+    { fill: COR.resumoHeadFill, cells: ['Bandeira', `${FONTE_A} (Valor e Qtd)`, `${FONTE_B} (Valor e Qtd)`, 'Saldo Líquido'].map(t => ({ text: t, color: COR.resumoHeadText })) },
+    resumoRowsOrEmpty(m).map(r => [
+      { text: r.bandeira, bold: true },
+      { text: `${brl(r.a)} (${r.qtdA} trans.)`, align: 'right' },
+      { text: `${brl(r.b)} (${r.qtdB} cup.)`, align: 'right' },
+      { text: brl(r.saldo), align: 'right', bold: true, color: r.saldo !== 0 ? COR.vermelho : COR.verde }
+    ]));
+
+  // 4.4 Seção 2 — Divergências
+  const detalheRows = (linhas, emptyText, emptyMotivo) => linhas.length === 0
+    ? [[{ text: '-' }, { text: emptyText, bold: true, color: COR.verde }, { text: brl(0), align: 'right' }, { text: brl(0), align: 'right' }, { text: brl(0), align: 'right' }, { text: emptyMotivo }]]
+    : linhas.map(l => [
+      { text: l.data, bold: true },
+      { text: l.desc },
+      { text: brl(l.a), align: 'right' },
+      { text: brl(l.b), align: 'right' },
+      { text: brl(l.diff), align: 'right', bold: true, color: l.diff !== 0 ? COR.vermelho : COR.verde },
+      { text: l.motivo }
+    ]);
+  sectionTitle(`2. DETALHAMENTO DAS DIVERGÊNCIAS E PENDÊNCIAS (${nPend} ${nPend === 1 ? 'ITEM' : 'ITENS'})`, COR.vermelho);
+  table([7, 25, 10, 10, 10, 38],
+    { fill: COR.divHeadFill, cells: ['Data', 'Descrição / Histórico', `${FONTE_A} R$`, `${FONTE_B} R$`, 'Diferença R$', 'Motivo / Classificação'].map((t, i) => ({ text: t, color: COR.vermelho, align: i >= 2 && i <= 4 ? 'right' : undefined })) },
+    detalheRows(m.divergencias, 'Nenhuma divergência identificada neste período.', 'OK'));
+
+  // 4.5 Seção 3 — Conciliados (escopo Completo)
+  if (ctx.completo) {
+    const nc = m.conciliados.length;
+    sectionTitle(`3. LANÇAMENTOS CONCILIADOS (${nc} ${nc === 1 ? 'ITEM' : 'ITENS'})`, COR.verde);
+    table([7, 25, 10, 10, 10, 38],
+      { fill: COR.concHeadFill, cells: ['Data', 'Descrição / Histórico', `${FONTE_A} R$`, `${FONTE_B} R$`, 'Diferença R$', 'Status'].map((t, i) => ({ text: t, color: COR.verde, align: i >= 2 && i <= 4 ? 'right' : undefined })) },
+      nc === 0
+        ? [[{ text: '-' }, { text: 'Nenhum lançamento conciliado.', bold: true, color: COR.verde }, { text: brl(0), align: 'right' }, { text: brl(0), align: 'right' }, { text: brl(0), align: 'right' }, { text: '-' }]]
+        : detalheRows(m.conciliados));
+  }
+
+  pages.push(cur);
+
+  // Rodapé: Página X de Y
+  const total = pages.length;
+  const finalPages = pages.map((p, i) => {
+    const label = `Página ${i + 1} de ${total}`;
+    const x = W - M - pdfTextWidth(label, 7.5, false);
+    return p + `BT ${hexToRgb(COR.rodape)} rg /F1 7.5 Tf ${x.toFixed(2)} ${(M - 12).toFixed(2)} Td (${pdfEscapeText(label)}) Tj ET\n`;
+  });
+
+  const objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  const kids = [];
+  finalPages.forEach((st, i) => {
+    const pageId = 5 + i * 2;
+    kids.push(`${pageId} 0 R`);
+    objs[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageId + 1} 0 R >>`;
+    objs[pageId + 1] = `<< /Length ${st.length} >>\nstream\n${st}endstream`;
+  });
+  objs[2] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+  const offsets = [];
+  for (let i = 1; i < objs.length; i++) {
+    offsets[i] = out.length;
+    out += `${i} 0 obj\n${objs[i]}\nendobj\n`;
+  }
+  const xref = out.length;
+  out += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < objs.length; i++) out += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xFF;
+  return bytes;
+}
+
+// ---------- DOCX: ZIP sem compressão montado pelo próprio app ----------
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZip(files) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const u16 = v => [v & 0xFF, (v >>> 8) & 0xFF];
+  const u32 = v => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(33), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    const local = new Uint8Array([...u32(0x04034b50), ...common]);
+    chunks.push(local, name, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, c) => a + c.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  const all = [...chunks, ...central, end];
+  const out = new Uint8Array(all.reduce((a, c) => a + c.length, 0));
+  let pos = 0;
+  for (const c of all) { out.set(c, pos); pos += c.length; }
+  return out;
+}
+
+function xmlEsc(s) {
+  return String(s ?? '').replace(/ /g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function buildReportDOCX(ctx) {
+  const m = ctx.m;
+  const PAGE_W = 16838 - 1440; // A4 paisagem menos margens de 720
+  const rPr = (o = {}) => `<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>${o.bold ? '<w:b/>' : ''}<w:color w:val="${o.color || COR.texto}"/><w:sz w:val="${o.size || 18}"/></w:rPr>`;
+  const run = (t, o) => `<w:r>${rPr(o)}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
+  const para = (t, o = {}) => `<w:p><w:pPr><w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 100}"/>${o.align ? `<w:jc w:val="${o.align}"/>` : ''}</w:pPr>${run(t, o)}</w:p>`;
+  const border = `w:val="single" w:sz="4" w:space="0" w:color="${COR.borda}"`;
+  const tableXml = (colPct, header, rows, opts = {}) => {
+    const widths = colPct.map(p => Math.round(p / 100 * PAGE_W));
+    const cell = (c, i, fill, boldDefault) => {
+      const shade = c.fill || fill;
+      return `<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/>${shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${shade}"/>` : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${c.align ? `<w:jc w:val="${c.align}"/>` : ''}</w:pPr>${run(c.text, { bold: c.bold ?? boldDefault, color: c.color, size: c.size || opts.size || 18 })}</w:p></w:tc>`;
+    };
+    const headerXml = header ? `<w:tr><w:trPr><w:tblHeader/></w:trPr>${header.cells.map((c, i) => cell(c, i, header.fill, true)).join('')}</w:tr>` : '';
+    const bodyXml = rows.map((cells, idx) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells.map((c, i) => cell(c, i, opts.zebra === false ? null : (idx % 2 === 1 ? COR.zebra : 'FFFFFF'), false)).join('')}</w:tr>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:top ${border}/><w:left ${border}/><w:bottom ${border}/><w:right ${border}/><w:insideH ${border}/><w:insideV ${border}/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${headerXml}${bodyXml}</w:tbl>`;
+  };
+  const sectionTitle = (t, color) => para(t, { bold: true, size: 24, color, before: 260, after: 100 });
+  const R = 'right';
+  const detalheRows = (linhas, emptyText, emptyMotivo) => linhas.length === 0
+    ? [[{ text: '-' }, { text: emptyText, bold: true, color: COR.verde }, { text: brl(0), align: R }, { text: brl(0), align: R }, { text: brl(0), align: R }, { text: emptyMotivo }]]
+    : linhas.map(l => [
+      { text: l.data, bold: true }, { text: l.desc },
+      { text: brl(l.a), align: R }, { text: brl(l.b), align: R },
+      { text: brl(l.diff), align: R, bold: true, color: l.diff !== 0 ? COR.vermelho : COR.verde },
+      { text: l.motivo }
+    ]);
+  const nPend = m.divergencias.length;
+  const nc = m.conciliados.length;
+
+  let body = '';
+  body += para(REPORT_TITLE, { bold: true, size: 30, color: COR.titulo, after: 60 });
+  body += para(ctx.subtitulo, { size: 20, color: COR.subtitulo, after: 200 });
+  body += tableXml([34, 33, 33], null, [
+    [{ text: `Pendências Mapeadas: ${nPend} ocorrência(s) em aberto`, bold: true, fill: COR.boxVermelho, color: COR.vermelho },
+     { text: `Vendas em Aberto na ${FONTE_A}: ${brl(m.totalA)}`, bold: true, fill: 'FFFFFF' },
+     { text: `Cupons em Aberto no ${FONTE_B}: ${brl(m.totalB)}`, bold: true, fill: 'FFFFFF' }]
+  ], { zebra: false, size: 20 });
+
+  body += sectionTitle('1. RESUMO EXECUTIVO POR BANDEIRA', COR.titulo);
+  body += tableXml([34, 22, 22, 22],
+    { fill: COR.resumoHeadFill, cells: ['Bandeira', `${FONTE_A} (Valor e Qtd)`, `${FONTE_B} (Valor e Qtd)`, 'Saldo Líquido'].map(t => ({ text: t, color: COR.resumoHeadText })) },
+    resumoRowsOrEmpty(m).map(r => [
+      { text: r.bandeira, bold: true },
+      { text: `${brl(r.a)} (${r.qtdA} trans.)`, align: R },
+      { text: `${brl(r.b)} (${r.qtdB} cup.)`, align: R },
+      { text: brl(r.saldo), align: R, bold: true, color: r.saldo !== 0 ? COR.vermelho : COR.verde }
+    ]));
+
+  body += sectionTitle(`2. DETALHAMENTO DAS DIVERGÊNCIAS E PENDÊNCIAS (${nPend} ${nPend === 1 ? 'ITEM' : 'ITENS'})`, COR.vermelho);
+  body += tableXml([7, 25, 10, 10, 10, 38],
+    { fill: COR.divHeadFill, cells: ['Data', 'Descrição / Histórico', `${FONTE_A} R$`, `${FONTE_B} R$`, 'Diferença R$', 'Motivo / Classificação'].map((t, i) => ({ text: t, color: COR.vermelho, align: i >= 2 && i <= 4 ? R : undefined })) },
+    detalheRows(m.divergencias, 'Nenhuma divergência identificada neste período.', 'OK'));
+
+  if (ctx.completo) {
+    body += sectionTitle(`3. LANÇAMENTOS CONCILIADOS (${nc} ${nc === 1 ? 'ITEM' : 'ITENS'})`, COR.verde);
+    body += tableXml([7, 25, 10, 10, 10, 38],
+      { fill: COR.concHeadFill, cells: ['Data', 'Descrição / Histórico', `${FONTE_A} R$`, `${FONTE_B} R$`, 'Diferença R$', 'Motivo / Classificação'].map((t, i) => ({ text: t, color: COR.verde, align: i >= 2 && i <= 4 ? R : undefined })) },
+      nc === 0
+        ? [[{ text: '-' }, { text: 'Nenhum lançamento conciliado.', bold: true, color: COR.verde }, { text: brl(0), align: R }, { text: brl(0), align: R }, { text: brl(0), align: R }, { text: '-' }]]
+        : detalheRows(m.conciliados));
+  }
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}${para('', { after: 0 })}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+
+  return buildZip([
+    { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
+    { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+    { name: 'word/document.xml', data: documentXml }
+  ]);
+}
+
+// ---------- XLSX: SheetJS, três abas (valores como número) ----------
+const XLSX_MONEY = '"R$" #,##0.00;-"R$" #,##0.00';
+
+function setMoneyFormat(ws, rowStart, rowEnd, cols) {
+  for (let r = rowStart; r <= rowEnd; r++) {
+    for (const c of cols) {
+      const ref = XLSX.utils.encode_cell({ r, c });
+      if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = XLSX_MONEY;
+    }
+  }
+}
+
+function buildReportXLSXWorkbook(ctx) {
+  const m = ctx.m;
+  const wb = XLSX.utils.book_new();
+
+  // Aba 1 — Resumo Executivo
+  const resumo = m.resumo.length ? m.resumo : [{ bandeira: 'Nenhuma pendência em aberto', a: 0, qtdA: 0, b: 0, qtdB: 0, saldo: 0 }];
+  const aoa1 = [
+    [`${REPORT_TITLE} — ${ctx.unidade.toUpperCase()}`],
+    [`Período: ${ctx.periodo} | Gerado em: ${ctx.geradoEm}`],
+    [],
+    ['Bandeira', `${FONTE_A} (R$)`, `Qtd ${FONTE_A}`, `${FONTE_B} (R$)`, 'Qtd Cupons', 'Saldo Líquido (R$)'],
+    ...resumo.map(r => [r.bandeira, r.a, r.qtdA, r.b, r.qtdB, r.saldo]),
+    ['TOTAL EM ABERTO', m.totalA, m.resumo.reduce((s, r) => s + r.qtdA, 0), m.totalB, m.resumo.reduce((s, r) => s + r.qtdB, 0), round2(m.totalA - m.totalB)]
+  ];
+  const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+  setMoneyFormat(ws1, 4, aoa1.length - 1, [1, 3, 5]);
+  ws1['!cols'] = [28, 16, 14, 16, 14, 18].map(wch => ({ wch }));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Resumo Executivo');
+
+  // Aba 2 — Divergências e Ações
+  const aoa2 = [
+    ['Data', 'Modalidade / Descrição', `Valor ${FONTE_A} (R$)`, `Valor ${FONTE_B} (R$)`, 'Diferença (R$)', 'Motivo / Classificação'],
+    ...m.divergencias.map(l => [l.data, l.desc, l.a, l.b, l.diff, l.motivo])
+  ];
+  if (m.divergencias.length === 0) aoa2.push(['-', 'Nenhuma divergência identificada neste período.', 0, 0, 0, 'OK']);
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  setMoneyFormat(ws2, 1, aoa2.length - 1, [2, 3, 4]);
+  ws2['!cols'] = [12, 36, 18, 18, 16, 85].map(wch => ({ wch }));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Divergências e Ações');
+
+  // Aba 3 — Conciliados
+  const aoa3 = [
+    ['Data', 'Modalidade / Descrição', `Valor ${FONTE_A} (R$)`, `Valor ${FONTE_B} (R$)`, 'Diferença (R$)', 'Status / Observação'],
+    ...m.conciliados.map(l => [l.data, l.desc, l.a, l.b, l.diff, l.motivo])
+  ];
+  if (m.conciliados.length === 0) aoa3.push(['-', 'Nenhum lançamento conciliado.', 0, 0, 0, '-']);
+  const ws3 = XLSX.utils.aoa_to_sheet(aoa3);
+  setMoneyFormat(ws3, 1, aoa3.length - 1, [2, 3, 4]);
+  ws3['!cols'] = [12, 36, 18, 18, 16, 65].map(wch => ({ wch }));
+  XLSX.utils.book_append_sheet(wb, ws3, 'Conciliados');
+
+  return wb;
+}
+
+// ---------- Botões ----------
+document.getElementById('btnExportPDF').addEventListener('click', () => {
+  if (!ensureReportReady()) return;
+  const ctx = getExportContext();
+  downloadBytes(buildReportPDF(ctx), 'application/pdf', `${ctx.fileBase}_${ctx.escopo}_${ctx.fileSuffix}.pdf`);
+  showToast('Relatório em PDF gerado!');
+});
+
+document.getElementById('btnExportDOCX').addEventListener('click', () => {
+  if (!ensureReportReady()) return;
+  const ctx = getExportContext();
+  downloadBytes(buildReportDOCX(ctx), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', `${ctx.fileBase}_${ctx.escopo}_${ctx.fileSuffix}.docx`);
+  showToast('Relatório em Word gerado!');
+});
+
+document.getElementById('btnExportXLSX').addEventListener('click', () => {
+  if (!ensureReportReady()) return;
+  const ctx = getExportContext();
+  XLSX.writeFile(buildReportXLSXWorkbook(ctx), `${ctx.fileBase}_${ctx.fileSuffix}.xlsx`);
+  showToast('Relatório em Excel gerado!');
+});
+
+// Lembra a unidade escolhida neste navegador
+(function initPostoSelect() {
+  const sel = document.getElementById('selPosto');
+  try {
+    const saved = localStorage.getItem('conciliacaoVendas.posto');
+    if (saved) sel.value = saved;
+  } catch (e) { /* armazenamento indisponível */ }
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem('conciliacaoVendas.posto', sel.value); } catch (e) { /* ignora */ }
+  });
+})();
+// =========================================================================
+// ABAS
+// =========================================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-panel').forEach(p => { p.style.display = p.id === btn.dataset.tab ? 'block' : 'none'; });
+  });
+});
+
+// =========================================================================
+// CONSOLIDAR RELATÓRIOS DIÁRIOS (lê os .xlsx gerados por "Baixar Excel")
+// =========================================================================
+let relatoriosDiarios = []; // { fileName, posto, dia, divergencias, conciliados }
+
+function bandeiraFromDesc(desc) {
+  const s = String(desc || '').trim();
+  const i = s.indexOf(' (');
+  return (i > 0 ? s.slice(0, i) : s) || 'Não identificada';
+}
+
+function toNumber(v) {
+  if (typeof v === 'number') return v;
+  return parseBRL(v);
+}
+
+// "DD/MM" da linha + ano do dia do relatório (trata virada de ano)
+function dataRefFromDDMM(ddmmTxt, diaRelatorio) {
+  const m = String(ddmmTxt || '').match(/^(\d{1,2})\/(\d{1,2})/);
+  const base = parseDateBR(diaRelatorio);
+  if (!m || !base) return diaRelatorio;
+  const mes = parseInt(m[2], 10);
+  let ano = base.getFullYear();
+  if (mes === 12 && base.getMonth() === 0) ano--;
+  if (mes === 1 && base.getMonth() === 11) ano++;
+  return `${m[1].padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`;
+}
+
+function linhasDoRelatorio(matrix, diaRelatorio, vazioRegex) {
+  const linhas = [];
+  for (let r = 1; r < matrix.length; r++) {
+    const row = matrix[r] || [];
+    const desc = String(row[1] ?? '').trim();
+    if (!desc || vazioRegex.test(desc)) continue;
+    const a = round2(toNumber(row[2]));
+    const b = round2(toNumber(row[3]));
+    const dataRef = dataRefFromDDMM(row[0], diaRelatorio);
+    linhas.push({
+      dataRef, data: ddmm(dataRef), bandeira: bandeiraFromDesc(desc), desc,
+      a, b, diff: round2(a - b), qtdA: a > 0 ? 1 : 0, qtdB: b > 0 ? 1 : 0,
+      motivo: String(row[5] ?? '').trim()
+    });
+  }
+  return linhas;
+}
+
+async function parseRelatorioDiarioXLSX(file) {
+  const data = await file.arrayBuffer();
+  const wb = XLSX.read(data, { type: 'array' });
+  const need = ['Resumo Executivo', 'Divergências e Ações', 'Conciliados'];
+  if (!need.every(n => wb.SheetNames.includes(n))) {
+    throw new Error('não é um relatório Excel gerado pela Conciliação Diária');
+  }
+  const mat = name => XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
+  const resumo = mat('Resumo Executivo');
+  const titulo = String((resumo[0] || [])[0] || '');
+  const linhaPeriodo = String((resumo[1] || [])[0] || '');
+  const mPosto = titulo.match(/POSTO\s+(\d+)/i);
+  const mDia = linhaPeriodo.match(/Per[ií]odo:\s*(\d{2}\/\d{2}\/\d{4})\s*\|/i);
+  if (!mDia) throw new Error('relatório sem data única (talvez já seja um consolidado)');
+  const dia = mDia[1];
+  return {
+    fileName: file.name,
+    posto: mPosto ? mPosto[1] : '?',
+    dia,
+    divergencias: linhasDoRelatorio(mat('Divergências e Ações'), dia, /^Nenhuma diverg/i),
+    conciliados: linhasDoRelatorio(mat('Conciliados'), dia, /^Nenhum lançamento conciliado/i)
+  };
+}
+
+// Período escolhido pelo operador (campos De / Até)
+function getPeriodoEscolhido() {
+  const de = parseDateBR(document.getElementById('consDe').value);
+  const ate = parseDateBR(document.getElementById('consAte').value);
+  if (!de || !ate) return { ok: false, erro: 'Defina o período (De e Até) antes de consolidar.' };
+  if (ate < de) return { ok: false, erro: 'A data "Até" é anterior à data "De".' };
+  const deTxt = formatDateBR(de);
+  const ateTxt = formatDateBR(ate);
+  return { ok: true, de, ate, deTxt, ateTxt, label: deTxt === ateTxt ? deTxt : `${deTxt} a ${ateTxt}` };
+}
+
+function dentroDoPeriodo(dia, per) {
+  const d = parseDateBR(dia);
+  return !!d && per.ok && d >= per.de && d <= per.ate;
+}
+
+// Só entram no consolidado os relatórios dentro do período escolhido
+function relatoriosNoPeriodo() {
+  const per = getPeriodoEscolhido();
+  return per.ok ? relatoriosDiarios.filter(r => dentroDoPeriodo(r.dia, per)) : [];
+}
+
+function buildConsolidatedModel() {
+  const rels = relatoriosNoPeriodo();
+  const divergencias = rels.flatMap(r => r.divergencias.map(l => ({ ...l })));
+  const conciliados = rels.flatMap(r => r.conciliados.map(l => ({ ...l })));
+  divergencias.sort((x, y) => (dateSortKey(x.dataRef) - dateSortKey(y.dataRef)) || x.bandeira.localeCompare(y.bandeira, 'pt-BR'));
+  conciliados.sort((x, y) => (x.a - y.a) || (dateSortKey(x.dataRef) - dateSortKey(y.dataRef)));
+  return { divergencias, conciliados, ...buildResumoETotais(divergencias) };
+}
+
+function getConsolidatedContext() {
+  const escopo = document.getElementById('selEscopoCons').value || 'divergencias_diretoria';
+  const posto = relatoriosDiarios[0]?.posto || '?';
+  const per = getPeriodoEscolhido();
+  const geradoEm = formatDateBR(new Date());
+  const label = per.ok ? per.label : '-';
+  return {
+    m: buildConsolidatedModel(), escopo, completo: escopo === 'completo', geradoEm,
+    unidade: `Posto ${posto}`,
+    periodo: label,
+    subtitulo: `Unidade: Posto ${posto}   |   Período: ${label}   |   Gerado em: ${geradoEm}`,
+    fileBase: `relatorio_conciliacao_vendas_posto_${posto}_consolidado`,
+    fileSuffix: per.ok ? `${per.deTxt}_a_${per.ateTxt}`.replace(/\//g, '-') : 'sem_periodo'
+  };
+}
+
+function renderConsolidado() {
+  const listEl = document.getElementById('relatoriosList');
+  const card = document.getElementById('dropRelatorios');
+  const status = document.getElementById('statusRelatorios');
+  const area = document.getElementById('consolidadoArea');
+
+  if (relatoriosDiarios.length === 0) {
+    card.classList.remove('loaded');
+    status.textContent = 'Clique ou arraste os relatórios diários';
+    listEl.innerHTML = '';
+    area.style.display = 'none';
+    return;
+  }
+
+  card.classList.add('loaded');
+  const per = getPeriodoEscolhido();
+  status.textContent = `✓ ${relatoriosDiarios.length} relatório(s) diário(s) carregado(s) (clique para adicionar mais)`;
+  listEl.innerHTML = relatoriosDiarios.map((r, idx) => {
+    const totA = round2(r.divergencias.reduce((s, l) => s + l.a, 0));
+    const fora = per.ok && !dentroDoPeriodo(r.dia, per);
+    return `
+    <div class="caixa-file-chip" onclick="event.stopPropagation()" style="${fora ? 'opacity:0.55; border-color:#fecaca;' : ''}">
+      <div class="cf-info">
+        <span class="date-badge">${escapeHTML(r.dia)}</span>
+        <strong>${escapeHTML(r.fileName)}</strong>
+        <span style="color:#64748b;">(Posto ${escapeHTML(r.posto)} • ${r.divergencias.length} pendência(s) • ${escapeHTML(brl(totA))})</span>
+        ${fora ? '<span style="color:#b91c1c; font-weight:700;">Fora do período — não entra</span>' : ''}
+      </div>
+      <button type="button" class="btn-remove-chip" onclick="removeRelatorioDiario(${idx})">Remover</button>
+    </div>`;
+  }).join('');
+
+  const ctx = getConsolidatedContext();
+  const m = ctx.m;
+  const noPeriodo = relatoriosNoPeriodo();
+  area.style.display = 'block';
+  document.getElementById('consKpiDias').textContent = per.ok ? noPeriodo.length : 0;
+  document.getElementById('consKpiPeriodo').textContent = per.ok ? `Período: ${per.label}` : 'Defina o período no passo 1';
+  document.getElementById('consKpiPend').textContent = m.divergencias.length;
+  document.getElementById('consKpiUnidade').textContent = ctx.unidade;
+  document.getElementById('consKpiA').textContent = brl(m.totalA);
+  document.getElementById('consKpiB').textContent = brl(m.totalB);
+  document.getElementById('consTitle').textContent = `Relatório Executivo Consolidado — ${ctx.unidade}`;
+  document.getElementById('consDesc').textContent = per.ok
+    ? `Período: ${per.label}. ${m.divergencias.length} caso(s) para superiores somando ${brl(m.totalA)} na Adquirente e ${brl(m.totalB)} no WebPostos.`
+    : per.erro;
+
+  // Dias do período sem relatório (até hoje)
+  const faltando = [];
+  if (per.ok) {
+    const carregados = new Set(relatoriosDiarios.map(r => r.dia));
+    const hoje = new Date();
+    const limite = per.ate > hoje ? new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) : per.ate;
+    for (let d = new Date(per.de); d <= limite; d.setDate(d.getDate() + 1)) {
+      const t = formatDateBR(d);
+      if (!carregados.has(t)) faltando.push(t);
+    }
+  }
+  const missEl = document.getElementById('consMissing');
+  if (!per.ok) {
+    missEl.style.display = 'block';
+    missEl.innerHTML = `<strong>Período não definido:</strong> ${escapeHTML(per.erro)}`;
+  } else if (faltando.length) {
+    missEl.style.display = 'block';
+    missEl.innerHTML = `<strong>Dias sem relatório no período:</strong> ${faltando.map(d => escapeHTML(ddmm(d))).join(', ')}. Gere o relatório desses dias na Conciliação Diária e adicione aqui para o consolidado ficar completo.`;
+  } else {
+    missEl.style.display = 'none';
+  }
+
+  const prev = document.getElementById('consPreview');
+  if (!per.ok) {
+    prev.innerHTML = '<div class="empty-msg">Defina o período (De e Até) no passo 1 para ver o consolidado.</div>';
+  } else if (m.divergencias.length === 0) {
+    prev.innerHTML = '<div class="empty-msg">Nenhum caso para superiores nos dias carregados.</div>';
+  } else {
+    prev.innerHTML = m.resumo.map(r => `
+      <div class="cand-row">
+        <span><strong>Bandeira:</strong> ${escapeHTML(r.bandeira)}</span>
+        <span><strong>Adquirente:</strong> ${escapeHTML(brl(r.a))} (${r.qtdA} trans.)</span>
+        <span><strong>WebPostos:</strong> ${escapeHTML(brl(r.b))} (${r.qtdB} cup.)</span>
+        <span><strong>Saldo:</strong> ${escapeHTML(brl(r.saldo))}</span>
+      </div>`).join('');
+  }
+}
+
+window.removeRelatorioDiario = function(idx) {
+  relatoriosDiarios.splice(idx, 1);
+  renderConsolidado();
+};
+
+async function handleRelatoriosUpload(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  for (const file of Array.from(fileList)) {
+    try {
+      const rel = await parseRelatorioDiarioXLSX(file);
+      if (relatoriosDiarios.some(r => r.dia === rel.dia)) {
+        showToast(`Já existe um relatório de ${rel.dia}. "${file.name}" foi ignorado.`);
+        continue;
+      }
+      if (relatoriosDiarios.length > 0 && relatoriosDiarios[0].posto !== rel.posto) {
+        showToast(`"${file.name}" é do Posto ${rel.posto}, mas os carregados são do Posto ${relatoriosDiarios[0].posto}. Consolide um posto por vez.`);
+        continue;
+      }
+      relatoriosDiarios.push(rel);
+    } catch (err) {
+      console.error(err);
+      showToast(`"${file.name}": ${err.message || 'erro ao ler o arquivo'}.`);
+    }
+  }
+  relatoriosDiarios.sort((a, b) => dateSortKey(a.dia) - dateSortKey(b.dia));
+  renderConsolidado();
+}
+
+const dropRelEl = document.getElementById('dropRelatorios');
+const inputRelEl = document.getElementById('inputRelatorios');
+dropRelEl.addEventListener('click', () => { inputRelEl.value = ''; inputRelEl.click(); });
+inputRelEl.addEventListener('change', e => handleRelatoriosUpload(e.target.files));
+dropRelEl.addEventListener('dragover', e => { e.preventDefault(); dropRelEl.classList.add('dragover'); });
+dropRelEl.addEventListener('dragleave', () => dropRelEl.classList.remove('dragover'));
+dropRelEl.addEventListener('drop', e => {
+  e.preventDefault();
+  dropRelEl.classList.remove('dragover');
+  handleRelatoriosUpload(e.dataTransfer.files);
+});
+
+document.getElementById('btnLimparConsolidado').addEventListener('click', () => {
+  relatoriosDiarios = [];
+  inputRelEl.value = '';
+  renderConsolidado();
+});
+
+function ensureConsolidadoReady() {
+  const per = getPeriodoEscolhido();
+  if (!per.ok) {
+    showToast(per.erro);
+    return false;
+  }
+  if (relatoriosNoPeriodo().length === 0) {
+    showToast('Nenhum relatório diário carregado dentro do período escolhido.');
+    return false;
+  }
+  return true;
+}
+
+['consDe', 'consAte'].forEach(id => document.getElementById(id).addEventListener('change', renderConsolidado));
+
+document.getElementById('btnConsPDF').addEventListener('click', () => {
+  if (!ensureConsolidadoReady()) return;
+  const ctx = getConsolidatedContext();
+  downloadBytes(buildReportPDF(ctx), 'application/pdf', `${ctx.fileBase}_${ctx.escopo}_${ctx.fileSuffix}.pdf`);
+  showToast('Relatório consolidado em PDF gerado!');
+});
+
+document.getElementById('btnConsDOCX').addEventListener('click', () => {
+  if (!ensureConsolidadoReady()) return;
+  const ctx = getConsolidatedContext();
+  downloadBytes(buildReportDOCX(ctx), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', `${ctx.fileBase}_${ctx.escopo}_${ctx.fileSuffix}.docx`);
+  showToast('Relatório consolidado em Word gerado!');
+});
+
+document.getElementById('btnConsXLSX').addEventListener('click', () => {
+  if (!ensureConsolidadoReady()) return;
+  const ctx = getConsolidatedContext();
+  XLSX.writeFile(buildReportXLSXWorkbook(ctx), `${ctx.fileBase}_${ctx.fileSuffix}.xlsx`);
+  showToast('Relatório consolidado em Excel gerado!');
+});
+</script>
+</body>
+</html>
