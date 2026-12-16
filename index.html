@@ -222,7 +222,7 @@
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
   }
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-primary:disabled, .btn-primary.is-disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .btn-purple {
     background: var(--purple);
     color: #fff;
@@ -660,7 +660,7 @@ img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
 
   <div class="action-bar">
     <button class="btn btn-outline" id="btnLimpar" type="button">Limpar</button>
-    <button class="btn btn-primary" id="btnAnalisar" type="button" disabled>Analisar Conciliação</button>
+    <button class="btn btn-primary is-disabled" id="btnAnalisar" type="button" aria-disabled="true">Analisar Conciliação</button>
   </div>
 
   <div id="resultsArea" style="display:none;">
@@ -690,7 +690,7 @@ img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
     <!-- BLOCO 1: CASOS QUE O OPERADOR PODE RESOLVER -->
     <div class="group-banner group-resolver">
       <h2 id="titleGrupoResolver">1. Casos que você pode resolver (0 ocorrências)</h2>
-      <p>Virada de dia e cupons com NSU, Autorização ou valor digitado errado. Corrija no WebPostos e concilie. Estes casos não entram no relatório.</p>
+      <p>Virada de dia, EDI sem cartão e cupons com NSU, Autorização ou valor digitado errado. Corrija no WebPostos e concilie. Estes casos não entram no relatório, a menos que você marque "Enviar ao Relatório".</p>
     </div>
 
     <!-- SEÇÃO 0: CONCILIADOS POR VIRADA DE TURNO (D-1 OU D+1) -->
@@ -702,6 +702,17 @@ img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
         </div>
       </div>
       <div class="cards-list" id="listVirada"></div>
+    </div>
+
+    <!-- SEÇÃO 0B: EDI SEM CARTÃO (CUPOM EXISTE NO CAIXA, MAS A CONCILIADORA NÃO VINCULOU) -->
+    <div class="section-box" id="boxSemVinculo" style="display:none;">
+      <div class="section-header amber">
+        <div>
+          <h2 id="titleSemVinculo">EDI sem Cartão — Cupom no Caixa não vinculado pela Conciliadora (0 ocorrências)</h2>
+          <p>Vendas pendentes na Conciliadora cujo cupom existe no Caixa do mesmo dia com o mesmo NSU/Autorização e valor, mas que a Conciliadora não conseguiu vincular. As pistas mostram o que está diferente no cupom.</p>
+        </div>
+      </div>
+      <div class="cards-list" id="listSemVinculo"></div>
     </div>
 
     <!-- SEÇÃO 1: SUGESTÕES DE PAR NO CAIXA -->
@@ -867,9 +878,11 @@ if (window.pdfjsLib) {
 }
 
 let conciliadoraRows = [];
+let conciliadoraLoaded = false; // Arquivo da Conciliadora lido com sucesso (mesmo que todas as vendas já estejam conciliadas)
 let caixaFilesStore = []; // Máximo 3 arquivos: { fileName, detectedDate, rows }
 let reportModel = null; // Modelo do Relatório Executivo de Conciliação de Vendas (exportação PDF/DOCX/XLSX)
 let lastAnalysis = null; // Resultado da última análise (para recalcular o relatório sem reanalisar)
+let semVinculoParaRelatorio = new Set(); // Índices de EDI sem cartão enviados ao relatório pelo operador
 let sugestoesParaRelatorio = new Set(); // Índices das Sugestões em que nenhum cupom serve (enviadas ao relatório)
 let caixaParaRelatorio = new Set(); // Índices dos Lançamentos Não Conferidos (Seção 3) que o operador enviou ao relatório
 let conciliadoraFileDate = ''; // Data extraída do nome do arquivo da Conciliadora (fallback do Dia D)
@@ -1485,13 +1498,14 @@ async function parseCaixaFileWithDate(file) {
 // MOTOR DE CRUZAMENTO INTELIGENTE (D, D-1 E D+1 VIA DATAS)
 // =========================================================================
 function runReconciliation() {
-  if (conciliadoraRows.length === 0 || caixaFilesStore.length === 0) return;
+  if (!conciliadoraLoaded || caixaFilesStore.length === 0) return;
 
   const allCaixaRows = caixaFilesStore.flatMap(f => f.rows);
   allCaixaRows.forEach(c => c.matched = false);
 
   const viradaMatches = [];
   const conciliadosMesmoDia = [];
+  const semVinculoPares = [];
   const pendentesSemMatchExato = [];
   const sugeridos = [];
   const superiores = [];
@@ -1519,7 +1533,12 @@ function runReconciliation() {
     const exactSameDay = findExactInFilter(c => !concDate || !c.dataCaixa || diffDays(concDate, c.dataCaixa) === 0);
     if (exactSameDay) {
       exactSameDay.matched = true;
-      conciliadosMesmoDia.push({ item, caixaRow: exactSameDay });
+      if (isAlreadyConciliatedInSheet(exactSameDay.conciliado)) {
+        conciliadosMesmoDia.push({ item, caixaRow: exactSameDay });
+      } else {
+        // A venda está pendente na Conciliadora e o cupom existe no Caixa, mas não foi vinculado (EDI sem cartão).
+        semVinculoPares.push({ item, caixaRow: exactSameDay });
+      }
       continue;
     }
 
@@ -1543,6 +1562,8 @@ function runReconciliation() {
 
     pendentesSemMatchExato.push(item);
   }
+
+  const semVinculo = agruparSemVinculo(semVinculoPares);
 
   // PASSO 2A: Agrupa parcelas da mesma venda (mesmo NSU + Autorização + data) em um único item
   // (ex.: crédito parcelado 2x aparece em 2 linhas na Conciliadora; no Caixa pode estar com o valor total).
@@ -1666,26 +1687,107 @@ function runReconciliation() {
 
   sugestoesParaRelatorio = new Set();
   caixaParaRelatorio = new Set();
-  lastAnalysis = { viradaMatches, conciliadosMesmoDia, sugeridos, superiores, caixaPendentes, diaAuditado };
+  semVinculoParaRelatorio = new Set();
+  lastAnalysis = { viradaMatches, conciliadosMesmoDia, semVinculo, sugeridos, superiores, caixaPendentes, diaAuditado };
   reportModel = buildReportModel(lastAnalysis);
   renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, caixaPendentesInfo);
 }
+
+// EDI sem cartão: junta as parcelas da mesma venda (mesmo NSU + Autorização + data) num único caso
+// e aponta o que está diferente entre a venda da adquirente e o cupom do Caixa.
+function agruparSemVinculo(pares) {
+  const grupos = [];
+  const idx = new Map();
+  for (const par of pares) {
+    const it = par.item;
+    const key = `${normalizeCode(it.nsu)}|${normalizeCode(it.auth)}|${it.dataMovimento}`;
+    let g = idx.get(key);
+    if (!g) {
+      g = { item: { ...it, parcelas: 0, valoresParcelas: [], valor: 0 }, cupons: [] };
+      idx.set(key, g);
+      grupos.push(g);
+    }
+    g.item.parcelas++;
+    g.item.valoresParcelas.push(it.valor);
+    (g.item.bomParaLista = g.item.bomParaLista || []).push(it.bomPara);
+    g.item.valor = Math.round((g.item.valor + it.valor) * 100) / 100;
+    g.cupons.push(par.caixaRow);
+  }
+  for (const g of grupos) {
+    g.valorCaixa = Math.round(g.cupons.reduce((a, c) => a + c.valor, 0) * 100) / 100;
+    g.cuponsNum = [...new Set(g.cupons.map(c => c.cupom))];
+    g.pistas = diagnosticarSemVinculo(g.item, g.cupons);
+  }
+  return grupos;
+}
+
+function horaParaSegundos(h) {
+  const m = String(h || '').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0)) : null;
+}
+
+function diagnosticarSemVinculo(it, cupons) {
+  const pistas = [];
+  const cx = cupons[0];
+  const norm = v => String(v || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  if (cx.administradora && it.bandeira && norm(cx.administradora) !== norm(it.bandeira)) {
+    pistas.push(`Administradora diferente: ${cx.administradora} no Caixa × ${it.bandeira} na Adquirente`);
+  }
+  if (cupons.every(c => !String(c.bandeira || '').trim())) {
+    pistas.push('Bandeira não informada no cupom do WebPostos (campo "Código - Nome Bandeira" vazio)');
+  }
+  const sA = horaParaSegundos(it.hora), sB = horaParaSegundos(cx.hora);
+  if (sA !== null && sB !== null && sA > 0 && Math.abs(sA - sB) > 120) {
+    pistas.push(`Horário diferente: ${cx.hora} no Caixa × ${it.hora} na Adquirente`);
+  }
+  if (cupons.length !== it.parcelas) {
+    pistas.push(`Quantidade de parcelas diferente: ${cupons.length} no Caixa × ${it.parcelas} na Adquirente`);
+  }
+  const bomA = [...new Set((it.bomParaLista || []).filter(Boolean))];
+  const bomB = [...new Set(cupons.map(c => c.bomPara).filter(Boolean))];
+  if (bomA.length && bomB.length && bomA.join() !== bomB.join()) {
+    pistas.push(`"Bom Para" diferente: ${bomB.join(', ')} no Caixa × ${bomA.join(', ')} na Adquirente (cadastro da administradora/prazo diferente)`);
+  }
+  const vCx = cupons.map(c => c.valor).sort((a, b) => a - b);
+  const vAq = [...it.valoresParcelas].sort((a, b) => a - b);
+  const difValor = vCx.length === vAq.length && vCx.some((v, i) => Math.abs(v - vAq[i]) >= 0.005);
+  if (difValor) {
+    pistas.push(`Centavos diferentes: ${cupons.map(c => formatBRL(c.valor)).join(' + ')} no Caixa × ${it.valoresParcelas.map(v => formatBRL(v)).join(' + ')} na Adquirente`);
+  }
+  if (!pistas.length) pistas.push('NSU, Autorização e valor conferem; o cupom só está pendente de vínculo na Conciliação de Vendas');
+  return pistas;
+}
+
+// Operador escolheu enviar um caso de EDI sem cartão para o relatório
+window.toggleSemVinculoRelatorio = function(idx, enviar) {
+  if (!lastAnalysis) return;
+  if (enviar) semVinculoParaRelatorio.add(idx); else semVinculoParaRelatorio.delete(idx);
+  const card = document.getElementById(`sv-${idx}`);
+  if (card) card.classList.toggle('to-report', enviar);
+  reportModel = buildReportModel(lastAnalysis);
+  updateGrupoBanners();
+  showToast(enviar ? 'EDI sem cartão enviado para o Relatório (bloco 2).' : 'EDI sem cartão voltou para o bloco 1.');
+};
 
 // Contadores dos blocos 1 e 2 (considera as Sugestões enviadas ao relatório pelo operador)
 function updateGrupoBanners() {
   if (!lastAnalysis) return;
   const { viradaMatches, sugeridos, superiores, caixaPendentes } = lastAnalysis;
+  const semVinculo = lastAnalysis.semVinculo || [];
   const sum = arr => arr.reduce((acc, v) => acc + v, 0);
+  const svFicam = semVinculo.filter((_, i) => !semVinculoParaRelatorio.has(i));
+  const svVao = semVinculo.filter((_, i) => semVinculoParaRelatorio.has(i));
   const sugFicam = sugeridos.filter((_, i) => !sugestoesParaRelatorio.has(i));
   const sugVao = sugeridos.filter((_, i) => sugestoesParaRelatorio.has(i));
-  const nResolver = viradaMatches.length + sugFicam.length;
+  const nResolver = viradaMatches.length + svFicam.length + sugFicam.length;
   const cxVao = caixaPendentes.filter((_, i) => caixaParaRelatorio.has(i));
-  const nSuperiores = superiores.length + cxVao.length + sugVao.length;
-  const valResolver = sum(viradaMatches.map(v => v.item.valor)) + sum(sugFicam.map(s => s.item.valor));
-  const valSuperiores = sum(superiores.map(e => e.item.valor)) + sum(cxVao.map(c => c.valor)) + sum(sugVao.map(s => s.item.valor));
+  const nSuperiores = superiores.length + cxVao.length + sugVao.length + svVao.length;
+  const valResolver = sum(viradaMatches.map(v => v.item.valor)) + sum(svFicam.map(g => g.item.valor)) + sum(sugFicam.map(s => s.item.valor));
+  const valSuperiores = sum(superiores.map(e => e.item.valor)) + sum(cxVao.map(c => c.valor)) + sum(sugVao.map(s => s.item.valor)) + sum(svVao.map(g => g.item.valor));
   document.getElementById('titleGrupoResolver').textContent = `1. Casos que você pode resolver (${nResolver} ${nResolver === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(valResolver)})`;
   document.getElementById('titleGrupoSuperiores').textContent = `2. Casos que precisam dos superiores (${nSuperiores} ${nSuperiores === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(valSuperiores)})` +
     (sugVao.length ? ` — inclui ${sugVao.length} sugestão(ões) descartada(s) por você` : '') +
+    (svVao.length ? ` — inclui ${svVao.length} EDI sem cartão enviado(s) por você` : '') +
     (cxVao.length ? ` — inclui ${cxVao.length} lançamento(s) do Caixa enviado(s) por você` : '');
 }
 
@@ -1725,8 +1827,10 @@ function renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, cai
   document.getElementById('kpiVirada').textContent = viradaMatches.length;
   document.getElementById('kpiViradaVal').textContent = formatBRL(totalViradaVal);
 
-  document.getElementById('kpiSugeridos').textContent = sugeridos.length;
-  document.getElementById('kpiSugeridosVal').textContent = formatBRL(totalSugVal);
+  const semVinculoLista = (lastAnalysis && lastAnalysis.semVinculo) || [];
+  const totalSvVal = semVinculoLista.reduce((acc, g) => acc + g.item.valor, 0);
+  document.getElementById('kpiSugeridos').textContent = sugeridos.length + semVinculoLista.length;
+  document.getElementById('kpiSugeridosVal').textContent = formatBRL(totalSugVal + totalSvVal);
 
   document.getElementById('kpiSuperiores').textContent = superiores.length;
   document.getElementById('kpiSuperioresVal').textContent = formatBRL(totalSupVal);
@@ -1785,6 +1889,83 @@ function renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, cai
     }).join('');
   } else {
     boxVirada.style.display = 'none';
+  }
+
+  // =========================================================================
+  // SEÇÃO 0B: EDI SEM CARTÃO (CUPOM EXISTE, CONCILIADORA NÃO VINCULOU)
+  // =========================================================================
+  const boxSv = document.getElementById('boxSemVinculo');
+  if (semVinculoLista.length > 0) {
+    boxSv.style.display = 'block';
+    document.getElementById('titleSemVinculo').textContent = `EDI sem Cartão — Cupom no Caixa não vinculado pela Conciliadora (${semVinculoLista.length} ${semVinculoLista.length === 1 ? 'ocorrência' : 'ocorrências'} • ${formatBRL(totalSvVal)})`;
+    document.getElementById('listSemVinculo').innerHTML = semVinculoLista.map((g, idx) => {
+      const it = g.item;
+      const cx = g.cupons[0];
+      const cuponsTxt = g.cuponsNum.map(n => escapeHTML(n)).join(', ');
+      const parcelasTxt = it.parcelas > 1 ? ` (${it.parcelas} parcelas: ${it.valoresParcelas.map(v => formatBRL(v)).join(' + ')})` : '';
+      const semBandeira = g.pistas.some(p => /^Bandeira não informada/.test(p));
+      const admDif = g.pistas.some(p => /^Administradora diferente/.test(p));
+      const correcoes = [];
+      if (semBandeira) correcoes.push('informe a <strong>Bandeira</strong> do cartão');
+      if (admDif) correcoes.push(`ajuste a Administradora para <strong>${escapeHTML(it.bandeira)}</strong>`);
+      const passoCorrecao = correcoes.length
+        ? `3) no cupom, ${correcoes.join(' e ')} (conforme a ${escapeHTML(it.adquirente)});`
+        : '3) confira bandeira, administradora e horário do cupom;';
+      return `
+        <div class="item-card" id="sv-${idx}">
+          <div class="item-top">
+            <div>
+              <span class="tag tag-amber">EDI SEM CARTÃO • CUPOM NÃO VINCULADO</span>
+              <span class="item-headline">— ${formatBRL(it.valor)}${it.parcelas > 1 ? ' (' + it.parcelas + 'x)' : ''} às ${escapeHTML(it.hora)} (NSU ${escapeHTML(it.nsu || 'S/N')})</span>
+              <span class="badge-pill badge-report">✓ No Relatório Superiores</span>
+            </div>
+            <div class="item-actions">
+              <label class="check-label check-report" title="Marque se você não conseguir vincular este cupom no WebPostos">
+                <input type="checkbox" onchange="toggleSemVinculoRelatorio(${idx}, this.checked)">
+                Enviar ao Relatório
+              </label>
+              <label class="check-label">
+                <input type="checkbox" onchange="document.getElementById('sv-${idx}').classList.toggle('resolved', this.checked)">
+                Resolvido
+              </label>
+            </div>
+          </div>
+          <div class="meta-strip">
+            <span><strong>Adquirente:</strong> ${escapeHTML(it.adquirente)}</span>
+            <span><strong>Administradora:</strong> ${escapeHTML(it.bandeira)}</span>
+            <span><strong>NSU:</strong> ${escapeHTML(it.nsu || '-')}</span>
+            <span><strong>Auth:</strong> ${escapeHTML(it.auth || '-')}</span>
+            <span><strong>Data:</strong> ${escapeHTML(it.dataMovimento || '-')}</span>
+            <span><strong>Valor:</strong> ${formatBRL(it.valor)}${escapeHTML(parcelasTxt)}</span>
+          </div>
+          <div class="candidates-box">
+            <div class="candidates-title">Cupom no Caixa:</div>
+            <div class="cand-row">
+              <span><strong>Data Caixa:</strong> ${escapeHTML(cx.dataCaixa || '-')} [${escapeHTML(cx.fileName)}]</span>
+              <span><strong>Cupom:</strong> ${cuponsTxt}</span>
+              <span><strong>Valor:</strong> ${formatBRL(g.valorCaixa)}${g.cupons.length > 1 ? ' (' + g.cupons.map(c => formatBRL(c.valor)).join(' + ') + ')' : ''}</span>
+              <span><strong>Hora Caixa:</strong> ${escapeHTML(cx.hora || '-')}</span>
+              <span><strong>Administradora:</strong> ${escapeHTML(cx.administradora || '-')}</span>
+              <span><strong>Bandeira:</strong> ${escapeHTML(cx.bandeira || '(vazia)')}</span>
+              <span><strong>Conferido / Conciliado:</strong> ${escapeHTML(cx.conferido || '-')} / ${escapeHTML(cx.conciliado || '-')}</span>
+              <span><strong>Pistas:</strong> ${g.pistas.map(p => escapeHTML(p)).join(' • ')}</span>
+            </div>
+          </div>
+          <div class="explanation-grid">
+            <div class="fact-box">
+              <strong class="box-title">FATO (O que aconteceu):</strong>
+              <div>A venda de <strong>${formatBRL(it.valor)}</strong>${escapeHTML(parcelasTxt)} às <strong>${escapeHTML(it.hora)}</strong> está pendente na Conciliadora como <strong>EDI sem cartão</strong>, mas o <strong>Cupom ${cuponsTxt}</strong> existe no Caixa de ${escapeHTML(cx.dataCaixa || '-')} com o mesmo NSU <strong>${escapeHTML(it.nsu || '-')}</strong> / Auth <strong>${escapeHTML(it.auth || '-')}</strong> e segue Não Conciliado. Pista principal: ${escapeHTML(g.pistas[0])}.</div>
+            </div>
+            <div class="action-box amber-theme">
+              <strong class="box-title">AÇÃO (O que você deve fazer):</strong>
+              <div class="action-text">No WebPostos: 1) abra o Caixa de <strong>${escapeHTML(cx.dataCaixa || '-')}</strong> e localize o <strong>Cupom ${cuponsTxt}</strong>; 2) desconsolide o caixa; ${passoCorrecao} 4) consolide o caixa novamente; 5) volte em Conciliação de Vendas e vincule. Se não conseguir, marque <strong>Enviar ao Relatório</strong>.</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    boxSv.style.display = 'none';
   }
 
   // =========================================================================
@@ -2010,8 +2191,11 @@ function renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, cai
 // GERENCIAMENTO DOS ARQUIVOS (ATÉ 3 CAIXAS)
 // =========================================================================
 function updateReadyState() {
-  const ready = conciliadoraRows.length > 0 && caixaFilesStore.length > 0;
-  document.getElementById('btnAnalisar').disabled = !ready;
+  const ready = conciliadoraLoaded && caixaFilesStore.length > 0;
+  // O botão não fica "disabled" de verdade: assim o clique sempre responde e explica o que falta.
+  const btn = document.getElementById('btnAnalisar');
+  btn.classList.toggle('is-disabled', !ready);
+  btn.setAttribute('aria-disabled', String(!ready));
 }
 
 function renderCaixaChips() {
@@ -2045,7 +2229,7 @@ window.removeCaixaFile = function(idx) {
   caixaFilesStore.splice(idx, 1);
   renderCaixaChips();
   updateReadyState();
-  if (conciliadoraRows.length > 0 && caixaFilesStore.length > 0 && document.getElementById('resultsArea').style.display === 'block') {
+  if (conciliadoraLoaded && caixaFilesStore.length > 0 && document.getElementById('resultsArea').style.display === 'block') {
     runReconciliation();
   }
 };
@@ -2057,7 +2241,9 @@ async function handleConciliadoraUpload(file) {
   status.textContent = 'Carregando arquivo...';
   try {
     conciliadoraFileDate = extractDateFromFileName(file.name);
+    conciliadoraLoaded = false;
     conciliadoraRows = await parseConciliadoraFile(file);
+    conciliadoraLoaded = true;
     card.classList.add('loaded');
     const ignoradas = conciliadoraRows.ignoradasJaConciliadas || 0;
     status.textContent = `✓ ${file.name} (${conciliadoraRows.length} pendente(s) para analisar` +
@@ -2148,10 +2334,30 @@ inputCaixaEl.addEventListener('change', e => handleCaixaMultipleUpload(e.target.
   });
 });
 
-document.getElementById('btnAnalisar').addEventListener('click', runReconciliation);
+document.getElementById('btnAnalisar').addEventListener('click', () => {
+  if (!conciliadoraLoaded) {
+    showToast('Carregue o Relatório da Conciliadora antes de analisar.');
+    return;
+  }
+  if (caixaFilesStore.length === 0) {
+    showToast('Carregue pelo menos 1 planilha do Caixa antes de analisar.');
+    return;
+  }
+  try {
+    runReconciliation();
+    if (conciliadoraRows.length === 0) {
+      showToast('Todas as vendas da Conciliadora já estão conciliadas. Mostrando só os lançamentos pendentes do Caixa.');
+    }
+    document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    console.error('Erro na análise:', err);
+    showToast(`Erro ao analisar a conciliação: ${err && err.message ? err.message : err}. Envie os arquivos usados para correção.`);
+  }
+});
 
 document.getElementById('btnLimpar').addEventListener('click', () => {
   conciliadoraRows = [];
+  conciliadoraLoaded = false;
   conciliadoraFileDate = '';
   caixaFilesStore = [];
   document.getElementById('inputConciliadora').value = '';
@@ -2159,7 +2365,7 @@ document.getElementById('btnLimpar').addEventListener('click', () => {
   document.getElementById('dropConciliadora').classList.remove('loaded');
   document.getElementById('statusConciliadora').textContent = 'Nenhum arquivo selecionado';
   renderCaixaChips();
-  document.getElementById('btnAnalisar').disabled = true;
+  updateReadyState();
   document.getElementById('resultsArea').style.display = 'none';
 });
 
@@ -2211,9 +2417,24 @@ function codigosTxt(it) {
 // Monta os 3 grupos usados por todo o relatório:
 //   Divergências (pendências em aberto) → Resumo + Seção 2
 //   Conciliados (exatos + dentro da tolerância) → Seção 3 (escopo Completo)
-function buildReportModel({ viradaMatches, conciliadosMesmoDia, sugeridos, superiores, caixaPendentes, diaAuditado }) {
+function buildReportModel({ viradaMatches, conciliadosMesmoDia, semVinculo = [], sugeridos, superiores, caixaPendentes, diaAuditado }) {
   const divergencias = [];
   const conciliados = [];
+
+  // EDI sem cartão enviados ao relatório pelo operador (cupom existe, mas não foi possível vincular)
+  semVinculo.forEach((g, idx) => {
+    if (!semVinculoParaRelatorio.has(idx)) return;
+    const it = g.item;
+    const cx = g.cupons[0];
+    const forma = paymentGroupLabel(getPaymentGroup(it.bandeira));
+    const parc = it.parcelas > 1 ? ` — ${it.parcelas} parcelas: ${it.valoresParcelas.map(brl).join(' + ')}` : '';
+    divergencias.push({
+      dataRef: it.dataMovimento, bandeira: it.bandeira,
+      desc: `${it.bandeira} (${codigosTxt(it)})${parc} • Cupom ${g.cuponsNum.join(', ')}`,
+      a: it.valor, b: g.valorCaixa, qtdA: 1, qtdB: 1,
+      motivo: `EDI sem cartão: venda ${forma} de ${ddmm(it.dataMovimento)} às ${it.hora} na ${it.adquirente} não vinculada pela Conciliadora. O Cupom ${g.cuponsNum.join(', ')} (Caixa de ${ddmm(cx.dataCaixa)}) tem o mesmo NSU/Autorização e valor. Pistas: ${g.pistas.join('; ')}`
+    });
+  });
 
   // Somente os casos que precisam dos superiores entram no relatório.
   // Viradas de dia e sugestões de cupom (bloco 1) são resolvidas pelo operador e ficam de fora,
