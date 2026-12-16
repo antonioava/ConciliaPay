@@ -222,7 +222,7 @@
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
   }
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-primary:disabled, .btn-primary.is-disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .btn-purple {
     background: var(--purple);
     color: #fff;
@@ -660,7 +660,7 @@ img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
 
   <div class="action-bar">
     <button class="btn btn-outline" id="btnLimpar" type="button">Limpar</button>
-    <button class="btn btn-primary" id="btnAnalisar" type="button" disabled>Analisar Conciliação</button>
+    <button class="btn btn-primary is-disabled" id="btnAnalisar" type="button" aria-disabled="true">Analisar Conciliação</button>
   </div>
 
   <div id="resultsArea" style="display:none;">
@@ -867,6 +867,7 @@ if (window.pdfjsLib) {
 }
 
 let conciliadoraRows = [];
+let conciliadoraLoaded = false; // Arquivo da Conciliadora lido com sucesso (mesmo que todas as vendas já estejam conciliadas)
 let caixaFilesStore = []; // Máximo 3 arquivos: { fileName, detectedDate, rows }
 let reportModel = null; // Modelo do Relatório Executivo de Conciliação de Vendas (exportação PDF/DOCX/XLSX)
 let lastAnalysis = null; // Resultado da última análise (para recalcular o relatório sem reanalisar)
@@ -1485,7 +1486,7 @@ async function parseCaixaFileWithDate(file) {
 // MOTOR DE CRUZAMENTO INTELIGENTE (D, D-1 E D+1 VIA DATAS)
 // =========================================================================
 function runReconciliation() {
-  if (conciliadoraRows.length === 0 || caixaFilesStore.length === 0) return;
+  if (!conciliadoraLoaded || caixaFilesStore.length === 0) return;
 
   const allCaixaRows = caixaFilesStore.flatMap(f => f.rows);
   allCaixaRows.forEach(c => c.matched = false);
@@ -2010,8 +2011,11 @@ function renderResults(viradaMatches, sugeridos, superiores, caixaPendentes, cai
 // GERENCIAMENTO DOS ARQUIVOS (ATÉ 3 CAIXAS)
 // =========================================================================
 function updateReadyState() {
-  const ready = conciliadoraRows.length > 0 && caixaFilesStore.length > 0;
-  document.getElementById('btnAnalisar').disabled = !ready;
+  const ready = conciliadoraLoaded && caixaFilesStore.length > 0;
+  // O botão não fica "disabled" de verdade: assim o clique sempre responde e explica o que falta.
+  const btn = document.getElementById('btnAnalisar');
+  btn.classList.toggle('is-disabled', !ready);
+  btn.setAttribute('aria-disabled', String(!ready));
 }
 
 function renderCaixaChips() {
@@ -2045,7 +2049,7 @@ window.removeCaixaFile = function(idx) {
   caixaFilesStore.splice(idx, 1);
   renderCaixaChips();
   updateReadyState();
-  if (conciliadoraRows.length > 0 && caixaFilesStore.length > 0 && document.getElementById('resultsArea').style.display === 'block') {
+  if (conciliadoraLoaded && caixaFilesStore.length > 0 && document.getElementById('resultsArea').style.display === 'block') {
     runReconciliation();
   }
 };
@@ -2057,7 +2061,9 @@ async function handleConciliadoraUpload(file) {
   status.textContent = 'Carregando arquivo...';
   try {
     conciliadoraFileDate = extractDateFromFileName(file.name);
+    conciliadoraLoaded = false;
     conciliadoraRows = await parseConciliadoraFile(file);
+    conciliadoraLoaded = true;
     card.classList.add('loaded');
     const ignoradas = conciliadoraRows.ignoradasJaConciliadas || 0;
     status.textContent = `✓ ${file.name} (${conciliadoraRows.length} pendente(s) para analisar` +
@@ -2148,10 +2154,30 @@ inputCaixaEl.addEventListener('change', e => handleCaixaMultipleUpload(e.target.
   });
 });
 
-document.getElementById('btnAnalisar').addEventListener('click', runReconciliation);
+document.getElementById('btnAnalisar').addEventListener('click', () => {
+  if (!conciliadoraLoaded) {
+    showToast('Carregue o Relatório da Conciliadora antes de analisar.');
+    return;
+  }
+  if (caixaFilesStore.length === 0) {
+    showToast('Carregue pelo menos 1 planilha do Caixa antes de analisar.');
+    return;
+  }
+  try {
+    runReconciliation();
+    if (conciliadoraRows.length === 0) {
+      showToast('Todas as vendas da Conciliadora já estão conciliadas. Mostrando só os lançamentos pendentes do Caixa.');
+    }
+    document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    console.error('Erro na análise:', err);
+    showToast(`Erro ao analisar a conciliação: ${err && err.message ? err.message : err}. Envie os arquivos usados para correção.`);
+  }
+});
 
 document.getElementById('btnLimpar').addEventListener('click', () => {
   conciliadoraRows = [];
+  conciliadoraLoaded = false;
   conciliadoraFileDate = '';
   caixaFilesStore = [];
   document.getElementById('inputConciliadora').value = '';
@@ -2159,7 +2185,7 @@ document.getElementById('btnLimpar').addEventListener('click', () => {
   document.getElementById('dropConciliadora').classList.remove('loaded');
   document.getElementById('statusConciliadora').textContent = 'Nenhum arquivo selecionado';
   renderCaixaChips();
-  document.getElementById('btnAnalisar').disabled = true;
+  updateReadyState();
   document.getElementById('resultsArea').style.display = 'none';
 });
 
