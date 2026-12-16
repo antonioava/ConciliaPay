@@ -808,11 +808,11 @@ img,svg,pre{max-width:100%}code{overflow-wrap:anywhere}
   </div>
 
   <div class="drop-card" id="dropRelatorios" style="margin-bottom:18px;">
-    <h3>2. Relatórios Diários (Excel)</h3>
-    <p>Arraste os arquivos <code>.xlsx</code> gerados pelo botão "Baixar Excel" da Conciliação Diária — um por dia, do mesmo posto. O app junta tudo em um relatório só, no mesmo padrão.</p>
+    <h3>2. Relatórios Diários (Excel ou PDF)</h3>
+    <p>Arraste os arquivos <code>.xlsx</code> ou <code>.pdf</code> gerados pelos botões "Baixar Excel" ou "Baixar PDF" da Conciliação Diária — um por dia, do mesmo posto. O app junta tudo em um relatório só, no mesmo padrão.</p>
     <div class="file-status" id="statusRelatorios">Clique ou arraste os relatórios diários</div>
     <div class="caixa-files-list" id="relatoriosList"></div>
-    <input type="file" id="inputRelatorios" accept=".xlsx,.xls" multiple>
+    <input type="file" id="inputRelatorios" accept=".xlsx,.xls,.pdf" multiple>
   </div>
 
   <div class="action-bar">
@@ -3020,7 +3020,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 // =========================================================================
-// CONSOLIDAR RELATÓRIOS DIÁRIOS (lê os .xlsx gerados por "Baixar Excel")
+// CONSOLIDAR RELATÓRIOS DIÁRIOS (lê os .xlsx/.pdf gerados por "Baixar Excel"/"Baixar PDF")
 // =========================================================================
 let relatoriosDiarios = []; // { fileName, posto, dia, divergencias, conciliados }
 
@@ -3087,6 +3087,93 @@ async function parseRelatorioDiarioXLSX(file) {
     divergencias: linhasDoRelatorio(mat('Divergências e Ações'), dia, /^Nenhuma diverg/i),
     conciliados: linhasDoRelatorio(mat('Conciliados'), dia, /^Nenhum lançamento conciliado/i)
   };
+}
+
+// Lê o PDF gerado pelo botão "Baixar PDF" da Conciliação Diária (mesmo layout de buildReportPDF)
+async function parseRelatorioDiarioPDF(file) {
+  if (!window.pdfjsLib) throw new Error('leitor de PDF indisponível (verifique a internet)');
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  // Colunas das tabelas de detalhe: [7, 25, 10, 10, 10, 38]% da largura útil (A4 paisagem, margem 32)
+  const M = 32, CW = 841.89 - 2 * M;
+  const limites = [7, 25, 10, 10, 10].reduce((acc, p) => { acc.push(acc[acc.length - 1] + p / 100 * CW); return acc; }, [M]).slice(1);
+  const colunaDe = x => { const i = limites.findIndex(b => x < b - 0.5); return i === -1 ? 5 : i; };
+  // Largura útil de texto de cada coluna (largura - 2 × recuo de 4)
+  const larguraTexto = [7, 25, 10, 10, 10, 38].map(p => p / 100 * CW - 8);
+
+  const linhasTexto = []; // { texto, itens: [{ x, str }] } em ordem de leitura
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const rows = [];
+    for (const item of content.items) {
+      const str = String(item.str || '');
+      if (!str.trim()) continue;
+      const x = item.transform[4], y = item.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) <= 1.5);
+      if (!row) { row = { y, itens: [] }; rows.push(row); }
+      row.itens.push({ x, w: item.width || 0, str: str.trim() });
+    }
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.itens.sort((a, b) => a.x - b.x);
+      linhasTexto.push({ texto: r.itens.map(i => i.str).join(' '), itens: r.itens });
+    }
+  }
+
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  if (!linhasTexto.length || !norm(linhasTexto[0].texto).includes(norm(REPORT_TITLE))) {
+    throw new Error('não é um relatório PDF gerado pela Conciliação Diária');
+  }
+  const sub = linhasTexto.find(l => /Per[ií]odo:/i.test(l.texto));
+  const mPosto = sub && sub.texto.match(/Posto\s+(\d+)/i);
+  const mDia = sub && sub.texto.match(/Per[ií]odo:\s*(\d{2}\/\d{2}\/\d{4})\s*\|/i);
+  if (!mDia) throw new Error('relatório sem data única (talvez já seja um consolidado)');
+  const dia = mDia[1];
+
+  // Monta as tabelas das seções 2 (divergências) e 3 (conciliados) no mesmo formato do Excel
+  const tabelas = { div: [[]], conc: [[]] };
+  let secao = null, atual = null;
+  for (const l of linhasTexto) {
+    const t = norm(l.texto);
+    const ehTitulo = l.itens[0].x < M + 2; // títulos de seção começam na margem; células têm recuo
+    if (ehTitulo && /^2\. DETALHAMENTO DAS DIVERGENCIAS/.test(t)) { secao = 'div'; atual = null; continue; }
+    if (ehTitulo && /^3\. LANCAMENTOS CONCILIADOS/.test(t)) { secao = 'conc'; atual = null; continue; }
+    if (ehTitulo && /^\d\. /.test(t)) { secao = null; atual = null; continue; }
+    if (!secao || /^PAGINA \d+ DE \d+$/.test(t)) continue;
+    const cols = ['', '', '', '', '', ''];
+    const larg = [0, 0, 0, 0, 0, 0];
+    for (const it of l.itens) { const c = colunaDe(it.x); cols[c] = cols[c] ? `${cols[c]} ${it.str}` : it.str; larg[c] += it.w; }
+    if (/^DATA$/.test(norm(cols[0])) && /DESCRICAO/.test(norm(cols[1]))) { atual = null; continue; } // cabeçalho (repetido a cada página)
+    if (cols[0]) {
+      atual = cols;
+      atual.ultimaLinha = cols.map((v, i) => ({ v, w: larg[i] }));
+      tabelas[secao].push(atual);
+    } else if (atual) {
+      // Continuação de texto quebrado em várias linhas dentro da célula.
+      // Linha anterior com uma palavra só ocupando a célula inteira = palavra longa partida (ex.: código PIX): junta sem espaço.
+      cols.forEach((v, i) => {
+        if (!v) return;
+        const ant = atual.ultimaLinha[i];
+        const partida = ant.v && !/\s/.test(ant.v) && ant.w > larguraTexto[i] - 8;
+        atual[i] = atual[i] ? `${atual[i]}${partida ? '' : ' '}${v}` : v;
+        atual.ultimaLinha[i] = { v, w: larg[i] };
+      });
+    }
+  }
+
+  return {
+    fileName: file.name,
+    posto: mPosto ? mPosto[1] : '?',
+    dia,
+    divergencias: linhasDoRelatorio(tabelas.div, dia, /^Nenhuma diverg/i),
+    conciliados: linhasDoRelatorio(tabelas.conc, dia, /^Nenhum lançamento conciliado/i)
+  };
+}
+
+function parseRelatorioDiario(file) {
+  return /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+    ? parseRelatorioDiarioPDF(file)
+    : parseRelatorioDiarioXLSX(file);
 }
 
 // Período escolhido pelo operador (campos De / Até)
@@ -3230,7 +3317,7 @@ async function handleRelatoriosUpload(fileList) {
   if (!fileList || fileList.length === 0) return;
   for (const file of Array.from(fileList)) {
     try {
-      const rel = await parseRelatorioDiarioXLSX(file);
+      const rel = await parseRelatorioDiario(file);
       if (relatoriosDiarios.some(r => r.dia === rel.dia)) {
         showToast(`Já existe um relatório de ${rel.dia}. "${file.name}" foi ignorado.`);
         continue;
